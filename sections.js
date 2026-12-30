@@ -90,7 +90,7 @@ function travelPage(){
 function inspirationPage(){
  const list=S.inspo.filter(x=>ui.ik==='All'||x.kind===ui.ik).reverse();
  return masthead('My Inspiration','Your quotes also appear on Home.')+`<button class="big" data-add="inspo">Save something</button>`+chips('ik',['All',...INSPO])+
- (list.map(x=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere"><button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||none('Save a video, an interview or a woman you admire.'))+'</section>';
+ (list.map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${x.kind==='Woman I admire'||S.photos[x.id]?`<div style="max-width:240px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||none('Save a video, an interview or a woman you admire.'))+'</section>';
 }
 function accomplishmentsPage(){
  const wk=monday(ago(0)),all=[...S.done].sort((a,b)=>b.on.localeCompare(a.on));
