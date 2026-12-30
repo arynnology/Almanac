@@ -1,6 +1,6 @@
 /* The chapters beyond Home and Planner, plus calendar files. */
 const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo'];
-const HORIZONS=['Daily','Weekly','Monthly','Quarterly','Yearly'];
+const HORIZONS=['Daily','Weekly','Monthly','Quarterly','Yearly','Custom'];
 const YEARKINDS=['Aspiration','Goal','Person who inspires me','Place to visit','Experience','Intention'];
 const HEALTH=['Workout','Gym visit','Steps','Sleep','Weight'];
 const UNIT={Workout:'minutes','Gym visit':'',Steps:'steps',Sleep:'hours',Weight:'lb'};
@@ -9,7 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
- goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['progress','Progress, percent','number']]],
+ goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['due','Deadline (optional)','date',true],['progress','Progress, percent','number']]],
  category:['category',[['title','Category name']]],
  year:['to your year',[['title','Name it'],['kind','Kind','select',false,YEARKINDS],['year','Year','number'],['note','Why it matters','long',true]]],
  health:['health entry',[['kind','What','select',false,HEALTH],['value','Amount (minutes, steps, hours or lb; blank for a gym visit)','number',true],['date','Date','date'],['note','Note','text',true]]],
@@ -36,10 +36,11 @@ const tile=(n,l)=>`<div class="stat"><b>${esc(n)}</b><span class="sub">${l}</spa
 const frame=(x,i,label)=>`<div class="frame">${pic(x.id,art(...[['#5b4a52','#e8c9b8'],['#687064','#e9e6cf'],['#4d5668','#d9dbe6'],['#8c7b6b','#efe2cc']][i%4],-45*(i%3)),label)}</div>`;
 const monthBar=()=>{ui.mm=ui.mm||month();return `<div class="head" style="margin-top:8px"><button class="link" data-x="month:-1">Previous</button><span class="small">${noon(ui.mm+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</span><button class="link" data-x="month:1">Next</button></div>`};
 
+function deadline(g){if(!g.due)return'';const n=Math.round((noon(g.due)-noon(ago(0)))/864e5);return ', due '+fmt(g.due,{month:'short',day:'numeric',year:'numeric'})+(n<0?' (past deadline)':n===0?' (today)':' ('+n+(n===1?' day':' days')+' left)')}
 function goalsPage(){
  const list=S.goal.filter(g=>ui.hz==='All'||(g.horizon||'Yearly')===ui.hz);
  return masthead('My Goals')+`<button class="big" data-add="goal">Set a goal</button>`+chips('hz',['All',...HORIZONS])+
- areas().map(a=>{const g=list.filter(x=>x.area===a);return g.length?title(esc(a))+g.map(x=>`<div class="row"><button class="main" data-edit="goal:${x.id}">${esc(x.title)}<span class="sub">${esc(x.horizon||'Yearly')}, ${+x.progress}%</span>${meter(+x.progress)}</button>${check('x','achieve:'+x.id,false,'Mark achieved: '+x.title)}</div>`).join(''):''}).join('')+
+ areas().map(a=>{const g=list.filter(x=>x.area===a).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));return g.length?title(esc(a))+g.map(x=>`<div class="row"><button class="main" data-edit="goal:${x.id}">${esc(x.title)}<span class="sub">${esc(x.horizon||'Yearly')}, ${+x.progress}%${deadline(x)}</span>${meter(+x.progress)}</button>${check('x','achieve:'+x.id,false,'Mark achieved: '+x.title)}</div>`).join(''):''}).join('')+
  (list.length?'':none('No goals here yet.'))+title('Your categories',add('category','New category'))+S.category.map(c=>line('category',c,c.title,'Custom')).join('')+'</section>';
 }
 function yearPage(){
