@@ -69,7 +69,7 @@ h2{font-size:28px;line-height:1.15}
 .goal span{display:flex;justify-content:space-between;gap:12px}
 .goal strong{font:400 19px/1.3 var(--display);min-width:0;overflow-wrap:anywhere}
 .bar{height:2px;background:var(--line);margin-top:10px}.bar i{display:block;height:2px;background:var(--accent);transition:width .5s}
-.scroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;min-width:0}
+.scroll{display:flex;align-items:flex-start;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;min-width:0}
 .card{flex:0 0 68%;scroll-snap-align:start;min-width:0}
 .frame{position:relative;aspect-ratio:4/5;overflow:hidden;background:var(--surface);border-radius:2px;margin-bottom:10px}
 .frame .photo{bottom:10px;right:10px}
@@ -123,6 +123,9 @@ textarea{font:inherit;color:inherit;width:100%;background:var(--surface);border:
 dialog textarea{display:block;margin-top:6px}
 dialog{max-height:88%;overflow-y:auto}
 a.link{text-decoration:none}
+.plain{background:var(--surface);border-radius:16px;padding:16px 14px}
+.addpic{position:relative;display:inline-block;margin:8px 0 0;font-size:13px;color:var(--accent);text-decoration:underline;cursor:pointer}
+.addpic input{position:absolute;opacity:0;width:1px;height:1px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -187,6 +190,9 @@ new MutationObserver(paint).observe(document.documentElement,{attributes:true,at
 function art(wall,light,shift=0){const id='b'+uid();return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="400" height="500" fill="${wall}"/><g filter="url(#${id})" transform="translate(${shift} 0)"><g fill="${light}" opacity=".75"><path d="M150 40L245 10 215 205 120 235Z"/><path d="M265 4L360-26 330 169 235 199Z"/><path d="M115 260L210 230 180 425 85 455Z"/><path d="M230 224L325 194 295 389 200 419Z"/></g><g stroke="#2b221c" stroke-width="5" fill="none" opacity=".35"><path d="M400 120Q300 190 290 330"/></g><g fill="#2b221c" opacity=".3">${[[345,150,-35],[318,176,40],[322,205,-55],[292,226,25],[308,255,-20],[278,280,50],[300,310,-45]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="27" ry="9" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g></g></svg>`}
 const pic=(key,fallback,label)=>(S.photos[key]?`<img src="${S.photos[key]}" alt="">`:fallback)+`<label class="photo" style="margin:0;color:#fbf8f2">${S.photos[key]?'Change':'Add'} photo<input type="file" accept="image/*" data-photo="${key}" aria-label="Photo for ${esc(label)}"></label>`;
 
+/* Photos are optional: no photo means no picture space, just a small "Add photo" link */
+const optionalPic=(x,style='')=>S.photos[x.id]?`<div class="frame" style="${style}">${pic(x.id,'',x.title)}</div>`:'';
+const addPic=x=>`<label class="addpic">Add photo<input type="file" accept="image/*" data-photo="${x.id}" aria-label="Photo for ${esc(x.title)}"></label>`;
 const tick='<svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 6l4.5 4.5L15 1"/></svg>';
 const check=(act,id,on,label)=>`<button class="check" data-${act}="${id}" aria-pressed="${on}" aria-label="${esc(label)}">${tick}</button>`;
 const head=(t,type,word)=>`<div class="head"><h2>${t}</h2><button class="link" data-add="${type}">${word}</button></div>`;
@@ -219,7 +225,7 @@ function home(){
  <section class="pad">${head('In progress','goal','New goal')}${S.goal.length>3?'<button class="link" data-go="goals">See all goals</button>':''}
   ${S.goal.slice(0,3).map(g=>`<button class="goal" data-edit="goal:${g.id}"><span><strong>${esc(g.title)}</strong><span>${+g.progress}%</span></span><span class="sub">${esc(g.area)}</span><div class="bar"><i style="width:${+g.progress}%"></i></div></button>`).join('')||'<p class="empty">Name one thing you’re working toward.</p>'}</section>
  <section class="pad">${head('Looking forward to','ahead','Add')}<div class="scroll">
-  ${ahead.map((x,i)=>{const days=Math.round((new Date(x.date+'T12:00')-new Date(today+'T12:00'))/864e5);return `<div class="card"><div class="frame">${pic(x.id,art(...[['#5b4a52','#e8c9b8'],['#687064','#e9e6cf'],['#4d5668','#d9dbe6']][i%3],-60*(i%3)),x.title)}</div><button data-edit="ahead:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}, ${new Date(x.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></button></div>`}).join('')||'<p class="empty">Add a date worth waiting for.</p>'}</div></section>`;
+  ${ahead.map((x,i)=>{const days=Math.round((new Date(x.date+'T12:00')-new Date(today+'T12:00'))/864e5);return `<div class="card ${S.photos[x.id]?'':'plain'}">${optionalPic(x)}<button data-edit="ahead:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}, ${new Date(x.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></button>${S.photos[x.id]?'':addPic(x)}</div>`}).join('')||'<p class="empty">Add a date worth waiting for.</p>'}</div></section>`;
 }
 
 const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
@@ -307,7 +313,7 @@ function openForm(type,id,preset={}){
  if(type==='priority'&&!id&&S.priority.length>=3)return toast('Three is the limit. Finish one first.');
  const item=type==='name'?S:type==='focus'?S.focus[month()]:(type==='achievement'?null:S[type].find(x=>x.id===id));
  const [word,fields]=ALL[type],d=$('#sheet'),single=type==='name'||type==='focus';
- d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0)}[k]??'');return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}<div class="actions"><button class="big" type="submit">Save</button>${id&&type==='inspo'?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
+ d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0)}[k]??'');return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}${id&&S.photos[id]?'<button type="button" class="link" data-rmpic style="margin-top:18px">Remove photo</button>':''}<div class="actions"><button class="big" type="submit">Save</button>${id&&type==='inspo'?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k in v)v[k]=v[k].trim();
   if(fields.some(([k,,,opt])=>!opt&&k!=='name'&&!v[k]))return toast('Please fill in each field.');
   if(type==='health')v.title=v.kind;
@@ -319,6 +325,8 @@ function openForm(type,id,preset={}){
  if(cal)cal.onclick=()=>downloads.save({filename:'almanac-event.ics',data:calendarFile(type,item)}).then(()=>toast('Open the file to add it to Calendar')).catch(err=>toast(err.code==='declined'?'Not saved':'Calendar files can’t be saved in this view'));
  const arch=d.querySelector('[data-arch]');
  if(arch)arch.onclick=()=>{const was=item.archived;if(was)delete item.archived;else item.archived=ago(0);save();d.close();render();toast(was?'Restored':'Moved to your archive')};
+ const rm=d.querySelector('[data-rmpic]');
+ if(rm)rm.onclick=()=>{delete S.photos[id];save();keepPhotos();d.close();render();toast('Photo removed')};
  const del=d.querySelector('[data-del]');
  if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete';return}S[type]=S[type].filter(x=>x.id!==id);delete S.photos[id];save();keepPhotos();d.close();render()};
  d.querySelector('[data-cancel]').onclick=()=>d.close();
