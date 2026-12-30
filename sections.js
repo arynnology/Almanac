@@ -6,7 +6,7 @@ const HEALTH=['Workout','Gym visit','Steps','Sleep','Weight'];
 const UNIT={Workout:'minutes','Gym visit':'',Steps:'steps',Sleep:'hours',Weight:'lb'};
 const SPEND=['Home','Food','Transport','Beauty and self-care','Health','Education','Shopping','Fun','Travel','Savings','Income','Other'];
 const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','Recommendation','Thought'];
-const INSPO=['Quote','Woman I admire','Video','Interview','Personal development','Link'];
+const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
  goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['progress','Progress, percent','number']]],
@@ -87,11 +87,13 @@ function collectionsPage(){return masthead('My Collections')+`<button class="big
 function travelPage(){
  return masthead('My Travel')+`<button class="big" data-add="trip">Add a destination</button>`+['Booked','Planning','Bucket list','Visited'].map(s=>{const g=S.trip.filter(x=>x.status===s);return g.length?title(s)+g.map((x,i)=>`<article style="margin-bottom:24px">${frame(x,i,x.title)}<button data-edit="trip:${x.id}"><h3>${esc(x.title)}${x.country?', '+esc(x.country):''}</h3><span class="sub">${x.start?fmt(x.start,{month:'long',day:'numeric',year:'numeric'}):'Someday'}${x.cost?', estimated '+usd(x.cost):''}${x.budget?', budget '+usd(x.budget):''}</span><p class="clip">${esc(x.activities)}</p></button></article>`).join(''):''}).join('')+(S.trip.length?'':none('Where would you love to go?'))+'</section>';
 }
+function pins(list){return `<div class="scroll" style="margin-top:8px">${list.map((x,i)=>`<article style="flex:0 0 150px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere"><div class="frame" style="aspect-ratio:2/3;border-radius:16px">${pic(x.id,art(...[['#5b4a52','#e8c9b8'],['#687064','#e9e6cf'],['#4d5668','#d9dbe6'],['#8c7b6b','#efe2cc']][i%4],-45*(i%3)),x.title)}</div><button data-edit="inspo:${x.id}" style="width:100%"><h3 style="font-size:17px">${esc(x.title)}</h3><span class="sub">${esc(x.by)}</span><p class="clip" style="-webkit-line-clamp:2">${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</article>`).join('')}</div>`}
 function inspirationPage(){
- const match=S.inspo.filter(x=>ui.ik==='All'||x.kind===ui.ik).reverse(),list=match.filter(x=>!x.archived);
+ S.inspo.forEach(x=>{if(x.kind==='Woman I admire')x.kind='Women I admire'});
+ const match=S.inspo.filter(x=>ui.ik==='All'||x.kind===ui.ik).reverse(),now=match.filter(x=>!x.archived),women=now.filter(x=>x.kind==='Women I admire'),list=now.filter(x=>x.kind!=='Women I admire');
  const old=match.filter(x=>x.archived).map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${S.photos[x.id]?`<div style="max-width:140px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}, archived ${fmt(x.archived,{month:'long',day:'numeric',year:'numeric'})}</span><p>${esc(x.note)}</p></button></div>`).join('');
  return masthead('My Inspiration','Your quotes also appear on Home.')+`<button class="big" data-add="inspo">Save something</button>`+chips('ik',['All',...INSPO])+
- (list.map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${x.kind==='Woman I admire'||S.photos[x.id]?`<div style="max-width:240px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||none('Save a video, an interview or a woman you admire.'))+(old?title('Archive')+'<p class="sub">What inspired you before.</p>'+old:'')+'</section>';
+ (women.length?title('Women I admire')+pins(women):'')+(list.map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${S.photos[x.id]?`<div style="max-width:240px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||(women.length?'':none('Save a video, an interview or a woman you admire.')))+(old?title('Archive')+'<p class="sub">What inspired you before.</p>'+old:'')+'</section>';
 }
 function accomplishmentsPage(){
  const wk=monday(ago(0)),all=[...S.done].sort((a,b)=>b.on.localeCompare(a.on));
