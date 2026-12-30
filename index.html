@@ -126,6 +126,10 @@ a.link{text-decoration:none}
 .plain{background:var(--surface);border-radius:16px;padding:16px 14px}
 .addpic{position:relative;display:inline-block;margin:8px 0 0;font-size:13px;color:var(--accent);text-decoration:underline;cursor:pointer}
 .addpic input{position:absolute;opacity:0;width:1px;height:1px}
+#cropbox{position:relative;overflow:hidden;margin:16px auto 0;touch-action:none;cursor:grab;isolation:isolate}
+#cropbox img{width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;pointer-events:none}
+dialog input[type=range]{border:0;accent-color:var(--accent)}
+.cover,.frame{isolation:isolate}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -159,7 +163,7 @@ let S=examples();
 const LISTS=['priority','schedule','habit','goal','ahead','done','task','routine',...MORE];
 function samples(){return {task:[{id:uid(),title:'Submit course assignment',kind:'Assignment',due:ago(-5)},{id:uid(),title:'Pick up dry cleaning',kind:'To-do',due:ago(0)}],
  routine:[['Glass of water','Morning'],['Skincare','Morning'],['Plan the day','Morning'],['Tidy for ten minutes','Evening'],['Phone away','Evening']].map(([title,when])=>({id:uid(),title,when,log:[]}))}}
-function upgrade(s){if(!s.task)Object.assign(s,s.example?samples():{task:[],routine:[]});s.week=s.week||{};s.water=s.water||{};s.vision=s.vision||{};MORE.forEach(k=>s[k]=s[k]||[]);return s}
+function upgrade(s){if(!s.task)Object.assign(s,s.example?samples():{task:[],routine:[]});s.week=s.week||{};s.water=s.water||{};s.crop=s.crop||{};s.vision=s.vision||{};MORE.forEach(k=>s[k]=s[k]||[]);return s}
 S=upgrade(S);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habit)S=upgrade(s)}catch(e){}
 let box=null; /* photo storage (IndexedDB); stays null if this browser refuses it */
@@ -188,7 +192,28 @@ new MutationObserver(paint).observe(document.documentElement,{attributes:true,at
 
 /* Placeholder art: soft window light on a wall, until you add your own photos */
 function art(wall,light,shift=0){const id='b'+uid();return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><filter id="${id}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter></defs><rect width="400" height="500" fill="${wall}"/><g filter="url(#${id})" transform="translate(${shift} 0)"><g fill="${light}" opacity=".75"><path d="M150 40L245 10 215 205 120 235Z"/><path d="M265 4L360-26 330 169 235 199Z"/><path d="M115 260L210 230 180 425 85 455Z"/><path d="M230 224L325 194 295 389 200 419Z"/></g><g stroke="#2b221c" stroke-width="5" fill="none" opacity=".35"><path d="M400 120Q300 190 290 330"/></g><g fill="#2b221c" opacity=".3">${[[345,150,-35],[318,176,40],[322,205,-55],[292,226,25],[308,255,-20],[278,280,50],[300,310,-45]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="27" ry="9" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g></g></svg>`}
-const pic=(key,fallback,label)=>(S.photos[key]?`<img src="${S.photos[key]}" alt="">`:fallback)+`<label class="photo" style="margin:0;color:#fbf8f2">${S.photos[key]?'Change':'Add'} photo<input type="file" accept="image/*" data-photo="${key}" aria-label="Photo for ${esc(label)}"></label>`;
+/* Framing is saved as position and zoom, so the original photo is never cut and can be re-adjusted */
+const framing=c=>c?`object-position:${+c.x}% ${+c.y}%;transform-origin:${+c.x}% ${+c.y}%;transform:scale(${+c.z})`:'';
+const pic=(key,fallback,label)=>S.photos[key]?`<img src="${S.photos[key]}" alt="" style="${framing(S.crop?.[key])}"><button class="photo" data-crop="${key}" aria-label="Edit photo for ${esc(label)}">Edit photo</button>`:fallback+`<label class="photo" style="margin:0;color:#fbf8f2">Add photo<input type="file" accept="image/*" data-photo="${key}" aria-label="Photo for ${esc(label)}"></label>`;
+function openCrop(key){
+ const shown=$(`#app [data-crop="${key}"]`)?.parentElement,d=$('#sheet');if(!shown)return;
+ const ratio=shown.clientWidth/shown.clientHeight,radius=getComputedStyle(shown).borderRadius,c={x:50,y:50,z:1,...S.crop?.[key]};
+ const w=Math.min(300,innerWidth-44,innerHeight*.45*ratio),h=w/ratio;
+ d.innerHTML=`<h2>Position your photo</h2><p class="sub">Drag to move. Slide to zoom and crop.</p>
+ <div id="cropbox" style="width:${w}px;height:${h}px;border-radius:${radius}"><img src="${S.photos[key]}" alt="" draggable="false" style="${framing(c)}"></div>
+ <label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="3" step="0.01" value="${+c.z}">
+ <div class="actions"><button class="big" id="cdone">Done</button><label class="addpic">Change photo<input type="file" accept="image/*" data-photo="${key}"></label><button class="link" id="ccancel">Cancel</button></div>`;
+ const box=$('#cropbox'),img=box.querySelector('img'),apply=()=>img.style.cssText=framing(c),limit=n=>Math.max(0,Math.min(100,n));
+ let last=null;
+ box.onpointerdown=e=>{last=e;box.setPointerCapture(e.pointerId)};
+ box.onpointerup=box.onpointercancel=()=>last=null;
+ box.onpointermove=e=>{if(!last||!img.naturalWidth)return;const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),overX=img.naturalWidth*k*c.z-w,overY=img.naturalHeight*k*c.z-h;
+  if(overX>1)c.x=limit(c.x-(e.clientX-last.clientX)/overX*100);if(overY>1)c.y=limit(c.y-(e.clientY-last.clientY)/overY*100);last=e;apply()};
+ $('#zoom').oninput=e=>{c.z=+e.target.value;apply()};
+ $('#cdone').onclick=()=>{(S.crop=S.crop||{})[key]=c;save();d.close();render()};
+ $('#ccancel').onclick=()=>d.close();
+ if(!d.open)d.showModal();
+}
 
 /* Photos are optional: no photo means no picture space, just a small "Add photo" link */
 const optionalPic=(x,style='')=>S.photos[x.id]?`<div class="frame" style="${style}">${pic(x.id,'',x.title)}</div>`:'';
@@ -348,20 +373,21 @@ document.addEventListener('click',e=>{
  else if(a.task){const p=S.task.find(x=>x.id===a.task);if(!p||b.disabled)return;b.disabled=true;b.setAttribute('aria-pressed','true');b.parentElement.classList.add('leaving');
   setTimeout(()=>{S.task=S.task.filter(x=>x!==p);S.done.push({...p,on:ago(0),from:'task'});save();render();toast('Moved to accomplishments',p.id)},380)}
  else if(a.edit)openForm(...a.edit.split(':'));
+ else if(a.crop)openCrop(a.crop);
  else if(a.palette){S.palette=a.palette;save();render()}
  else if(a.mode){S.mode=a.mode;save();render()}
  else if(a.habit){const h=S.habit.find(x=>x.id===a.habit),t=ago(0);h.log=h.log.includes(t)?h.log.filter(x=>x!==t):[...h.log,t];save();render()}
  else if(a.done){const p=S.priority.find(x=>x.id===a.done);if(!p||b.disabled)return;b.disabled=true;b.setAttribute('aria-pressed','true');b.parentElement.classList.add('leaving');
   setTimeout(()=>{S.priority=S.priority.filter(x=>x!==p);S.done.push({...p,on:ago(0)});save();render();toast('Moved to accomplishments',p.id)},380)}
  else if(a.undo){const p=S.done.find(x=>x.id===a.undo);if(!p)return;const list=p.from==='task'?'task':p.from==='goal'?'goal':'priority';if(list==='priority'&&S.priority.length>=3)return toast('Your top three is full.');S.done=S.done.filter(x=>x!==p);const {on,from,...item}=p;S[list].push(item);$('#toast').hidden=true;save();render()}
- else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,week:S.week,water:S.water,vision:S.vision,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
+ else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,week:S.week,crop:S.crop,water:S.water,vision:S.vision,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
 });
 document.addEventListener('input',e=>{const w=e.target.dataset.week;if(w){S.week[w]=e.target.value;save()}});
 document.addEventListener('change',e=>{
  if(e.target.id==='infile'){e.target.files[0]?.text().then(readBackup);return}
  const key=e.target.dataset.photo,file=e.target.files?.[0];if(!key||!file)return;
  const url=URL.createObjectURL(file),img=new Image();
- img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const before=S.photos[key];S.photos[key]=c.toDataURL('image/jpeg',.72);URL.revokeObjectURL(url);render();keepPhotos().then(ok=>{if(ok)return toast('Photo saved');if(before)S.photos[key]=before;else delete S.photos[key];toast('Couldn’t save that photo. Storage may be full.');render()})};
+ img.onload=()=>{const k=Math.min(1,1200/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const before=S.photos[key];S.photos[key]=c.toDataURL('image/jpeg',.72);URL.revokeObjectURL(url);if(S.crop)delete S.crop[key];render();openCrop(key);keepPhotos().then(ok=>{if(ok)return toast('Photo saved');if(before)S.photos[key]=before;else delete S.photos[key];toast('Couldn’t save that photo. Storage may be full.');$('#sheet').close();render()})};
  img.onerror=()=>toast('That image couldn’t be opened. Try a JPEG or PNG.');
  img.src=url;
 });
