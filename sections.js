@@ -9,7 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
- goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['due','Deadline (optional)','date',true],['progress','Progress, percent','number']]],
+ goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
  category:['category',[['title','Category name']]],
  year:['to your year',[['title','Name it'],['kind','Kind','select',false,YEARKINDS],['year','Year','number'],['note','Why it matters','long',true]]],
  health:['health entry',[['kind','What','select',false,HEALTH],['value','Amount (minutes, steps, hours or lb; blank for a gym visit)','number',true],['date','Date','date'],['note','Note','text',true]]],
@@ -40,7 +40,7 @@ function deadline(g){if(!g.due)return'';const n=Math.round((noon(g.due)-noon(ago
 function goalsPage(){
  const list=S.goal.filter(g=>ui.hz==='All'||(g.horizon||'Yearly')===ui.hz);
  return masthead('My Goals')+`<button class="big" data-add="goal">Set a goal</button>`+chips('hz',['All',...HORIZONS])+
- areas().map(a=>{const g=list.filter(x=>x.area===a).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));return g.length?title(esc(a))+g.map(x=>`<div class="row"><button class="main" data-edit="goal:${x.id}">${esc(x.title)}<span class="sub">${esc(x.horizon||'Yearly')}, ${+x.progress}%${deadline(x)}</span>${meter(+x.progress)}</button>${check('x','achieve:'+x.id,false,'Mark achieved: '+x.title)}</div>`).join(''):''}).join('')+
+ areas().map(a=>{const g=list.filter(x=>x.area===a).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));return g.length?title(esc(a))+g.map(x=>`<div class="row"><button class="main" data-edit="goal:${x.id}">${esc(x.title)}<span class="sub">${esc(x.horizon||'Yearly')}, ${x.track===false?'':', '+(+x.progress||0)+'%'}${deadline(x)}</span>${x.track===false?'':meter(+x.progress)}</button>${check('x','achieve:'+x.id,false,'Mark achieved: '+x.title)}</div>`).join(''):''}).join('')+
  (list.length?'':none('No goals here yet.'))+title('Your categories',add('category','New category'))+S.category.map(c=>line('category',c,c.title,'Custom')).join('')+'</section>';
 }
 function yearPage(){
