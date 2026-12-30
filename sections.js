@@ -9,7 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
- goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
+ goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['repeat','Repeat this goal','check',true],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
  category:['category',[['title','Category name']]],
  year:['to your year',[['title','Name it'],['kind','Kind','select',false,YEARKINDS],['year','Year','number'],['note','Why it matters','long',true]]],
  health:['health entry',[['kind','What','select',false,HEALTH],['value','Amount (minutes, steps, hours or lb; blank for a gym visit)','number',true],['date','Date','date'],['note','Note','text',true]]],
@@ -37,11 +37,17 @@ const frame=(x,i,label)=>`<div class="frame">${pic(x.id,art(...[['#5b4a52','#e8c
 const monthBar=()=>{ui.mm=ui.mm||month();return `<div class="head" style="margin-top:8px"><button class="link" data-x="month:-1">Previous</button><span class="small">${noon(ui.mm+'-01').toLocaleDateString('en-US',{month:'long',year:'numeric'})}</span><button class="link" data-x="month:1">Next</button></div>`};
 
 function deadline(g){if(!g.due)return'';const n=Math.round((noon(g.due)-noon(ago(0)))/864e5);return ', due '+fmt(g.due,{month:'short',day:'numeric',year:'numeric'})+(n<0?' (past deadline)':n===0?' (today)':' ('+n+(n===1?' day':' days')+' left)')}
+/* A repeating goal rests after you achieve it, then returns on its `back` date */
+const isDue=g=>!(g.back>ago(0));
+function nextBack(h){const d=noon(ago(0)),y=d.getFullYear(),m=d.getMonth();
+ if(h==='Daily')return shift(ago(0),1);
+ if(h==='Weekly')return shift(ago(0),7-d.getDay());
+ return iso(h==='Monthly'?new Date(y,m+1,1):h==='Quarterly'?new Date(y,m-m%3+3,1):new Date(y+1,0,1))}
 function goalsPage(){
- const list=S.goal.filter(g=>ui.hz==='All'||(g.horizon||'Yearly')===ui.hz);
+ const mine=S.goal.filter(g=>ui.hz==='All'||(g.horizon||'Yearly')===ui.hz),list=mine.filter(isDue),resting=mine.filter(g=>!isDue(g));
  return masthead('My Goals')+`<button class="big" data-add="goal">Set a goal</button>`+chips('hz',['All',...HORIZONS])+
  areas().map(a=>{const g=list.filter(x=>x.area===a).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));return g.length?title(esc(a))+g.map(x=>`<div class="row"><button class="main" data-edit="goal:${x.id}">${esc(x.title)}<span class="sub">${esc(x.horizon||'Yearly')}, ${x.track===false?'':', '+(+x.progress||0)+'%'}${deadline(x)}</span>${x.track===false?'':meter(+x.progress)}</button>${check('x','achieve:'+x.id,false,'Mark achieved: '+x.title)}</div>`).join(''):''}).join('')+
- (list.length?'':none('No goals here yet.'))+title('Your categories',add('category','New category'))+S.category.map(c=>line('category',c,c.title,'Custom')).join('')+'</section>';
+ (list.length?'':none(resting.length?'All done for now.':'No goals here yet.'))+(resting.length?title('Coming back')+resting.map(g=>line('goal',g,g.title,(g.horizon||'Yearly')+', returns '+fmt(g.back))).join(''):'')+title('Your categories',add('category','New category'))+S.category.map(c=>line('category',c,c.title,'Custom')).join('')+'</section>';
 }
 function yearPage(){
  const now=new Date();ui.yr=ui.yr||now.getFullYear()+(now.getMonth()===11?1:0);const y=ui.yr;
@@ -119,7 +125,9 @@ document.addEventListener('click',e=>{
  else if(act==='month'){const d=noon(ui.mm+'-15');d.setMonth(d.getMonth()+ +a);ui.mm=iso(d).slice(0,7)}
  else if(act==='water'){S.water[ago(0)]=Math.max(0,(S.water[ago(0)]||0)+ +a);save()}
  else if(act==='tick'){const h=S.habit.find(x=>x.id===a);h.log=h.log.includes(c)?h.log.filter(d=>d!==c):[...h.log,c];save()}
- else if(act==='achieve'){const g=S.goal.find(x=>x.id===a);if(!g)return;S.goal=S.goal.filter(x=>x!==g);S.done.push({...g,on:ago(0),from:'goal'});save();toast('Goal achieved',g.id)}
+ else if(act==='achieve'){const g=S.goal.find(x=>x.id===a);if(!g)return;if(!isDue(g))return;let done={...g,on:ago(0),from:'goal'};
+  if(g.repeat){done={...done,id:uid(),src:g.id};g.back=nextBack(g.horizon||'Yearly');g.progress='0'}else S.goal=S.goal.filter(x=>x!==g);
+  S.done.push(done);save();toast(g.repeat?'Done. Back '+fmt(g.back):'Goal achieved',done.id)}
  else if(act==='forget'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}S.done=S.done.filter(x=>x.id!==a);save()}
  else if(act==='copybudget'){const last=S.budget.map(x=>x.month).filter(x=>x<a).sort().at(-1);S.budget.push(...S.budget.filter(x=>x.month===last).map(x=>({...x,id:uid(),month:a})));save()}
  render();
