@@ -195,7 +195,7 @@ const QUOTES=[['I am no bird; and no net ensnares me.','Charlotte Brontë, Jane 
 
 function home(){
  const now=new Date(),h=now.getHours(),hello=h<5?'Still up':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
- const qs=[...QUOTES,...S.inspo.filter(x=>x.kind==='Quote').map(x=>[x.title,x.by||'Saved by you'])];const q=qs[Math.floor((now-new Date(now.getFullYear(),0,0))/864e5)%qs.length];
+ const qs=[...QUOTES,...S.inspo.filter(x=>x.kind==='Quote'&&!x.archived).map(x=>[x.title,x.by||'Saved by you'])];const q=qs[Math.floor((now-new Date(now.getFullYear(),0,0))/864e5)%qs.length];
  const f=S.focus[month()],today=iso(now),clock=now.toTimeString().slice(0,5);
  const day=S.schedule.filter(x=>x.date===today).sort((a,b)=>a.time.localeCompare(b.time));
  const ahead=S.ahead.filter(x=>x.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
@@ -307,7 +307,7 @@ function openForm(type,id,preset={}){
  if(type==='priority'&&!id&&S.priority.length>=3)return toast('Three is the limit. Finish one first.');
  const item=type==='name'?S:type==='focus'?S.focus[month()]:(type==='achievement'?null:S[type].find(x=>x.id===id));
  const [word,fields]=ALL[type],d=$('#sheet'),single=type==='name'||type==='focus';
- d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0)}[k]??'');return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}<div class="actions"><button class="big" type="submit">Save</button>${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
+ d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0)}[k]??'');return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}<div class="actions"><button class="big" type="submit">Save</button>${id&&type==='inspo'?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k in v)v[k]=v[k].trim();
   if(fields.some(([k,,,opt])=>!opt&&k!=='name'&&!v[k]))return toast('Please fill in each field.');
   if(type==='health')v.title=v.kind;
@@ -317,6 +317,8 @@ function openForm(type,id,preset={}){
   save();d.close();render()};
  const cal=d.querySelector('[data-cal]');
  if(cal)cal.onclick=()=>downloads.save({filename:'almanac-event.ics',data:calendarFile(type,item)}).then(()=>toast('Open the file to add it to Calendar')).catch(err=>toast(err.code==='declined'?'Not saved':'Calendar files can’t be saved in this view'));
+ const arch=d.querySelector('[data-arch]');
+ if(arch)arch.onclick=()=>{const was=item.archived;if(was)delete item.archived;else item.archived=ago(0);save();d.close();render();toast(was?'Restored':'Moved to your archive')};
  const del=d.querySelector('[data-del]');
  if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent='Tap again to delete';return}S[type]=S[type].filter(x=>x.id!==id);delete S.photos[id];save();keepPhotos();d.close();render()};
  d.querySelector('[data-cancel]').onclick=()=>d.close();
