@@ -243,17 +243,12 @@ ui.log=null;ui.ly=null;
 const logChoices=(k,v)=>`<fieldset class="choice"><legend>Shape</legend>${Object.keys(SHAPES).map(n=>`<label><input type="radio" name="${k}" value="${n}" ${n===v?'checked':''} aria-label="${n}">${shapeIcon(n)}<span>${n}</span></label>`).join('')}</fieldset>`;
 /* Each sheet has its own options. days[date] holds an option id. */
 function fixLog(l){if(!l.options){l.options=[{id:'1',label:'Done',color:l.color||'Olive'},{id:'0',label:'Missed',color:l.off||'Cream'}];delete l.color;delete l.off}l.days=l.days||{};l.area=l.area||'logs'}
-const TEMPLATES={'Done or missed':[['Done','Olive'],['Missed','Cream']],
- 'Rate my day':[['5 stars','Olive'],['4 stars','Sage'],['3 stars','Cream'],['2 stars','Mauve'],['1 star','Burgundy']],
- 'Mood':[['Joyful','Rose'],['Calm','Sage'],['Okay','Cream'],['Tired','Warm gray'],['Anxious','Mauve'],['Low','Navy']],
- 'Health':[['Well','Sage'],['Cold','Slate'],['Fever','Rose'],['Headache','Cream'],['Stomach pain','Taupe'],['Body pain','Mauve'],['Nausea','Plum']]};
 const optionRow=o=>`<div class="opt-row" data-id="${esc(o.id)}" data-color="${esc(o.color)}"><button type="button" class="dot" data-dot style="background:${TONES[o.color]||TONES.Olive}" aria-label="Choose color"></button><input value="${esc(o.label)}" placeholder="Name this option" aria-label="Option name" maxlength="30"><button type="button" class="link" data-rm>Remove</button><div class="tones" hidden>${Object.entries(TONES).map(([n,c])=>`<button type="button" class="dot" data-tone="${n}" style="background:${c}" aria-label="${n}"></button>`).join('')}</div></div>`;
-const templateRows=name=>TEMPLATES[name].map(([label,color])=>optionRow({id:uid(),label,color})).join('');
-const optionEditor=v=>`<p class="sub" style="margin:18px 0 6px">${v?'Your options. Removing one clears the days marked with it.':'Start from a set, then rename, recolor or add your own.'}</p>${v?'':`<div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(TEMPLATES).map(n=>`<button type="button" class="chip" data-tpl="${n}">${n}</button>`).join('')}</div>`}<div id="opts">${v?v.map(optionRow).join(''):templateRows('Done or missed')}</div><button type="button" class="link" data-addopt style="margin-top:10px">Add an option</button>`;
+const blankRows=()=>['Olive','Cream'].map(color=>optionRow({id:uid(),label:'',color})).join('');
+const optionEditor=v=>`<p class="sub" style="margin:18px 0 6px">${v?'Your options. Removing one clears the days marked with it.':'Name your options and tap a circle to pick its color.'}</p><div id="opts">${v?v.map(optionRow).join(''):blankRows()}</div><button type="button" class="link" data-addopt style="margin-top:10px">Add an option</button>`;
 const readOptions=()=>[...document.querySelectorAll('#opts .opt-row')].map(r=>({id:r.dataset.id,color:r.dataset.color,label:r.querySelector('input').value.trim()})).filter(o=>o.label);
 document.addEventListener('click',e=>{const b=e.target.closest('#sheet button');if(!b)return;const a=b.dataset,row=b.closest('.opt-row');
- if(a.tpl)$('#opts').innerHTML=templateRows(a.tpl);
- else if('addopt'in a){if(document.querySelectorAll('#opts .opt-row').length>=12)return toast('Twelve options is the limit.');const names=Object.keys(TONES),n=document.querySelectorAll('#opts .opt-row').length;$('#opts').insertAdjacentHTML('beforeend',optionRow({id:uid(),label:'',color:names[n%names.length]}))}
+ if('addopt'in a){if(document.querySelectorAll('#opts .opt-row').length>=12)return toast('Twelve options is the limit.');const names=Object.keys(TONES),n=document.querySelectorAll('#opts .opt-row').length;$('#opts').insertAdjacentHTML('beforeend',optionRow({id:uid(),label:'',color:names[n%names.length]}))}
  else if('rm'in a)row.remove();
  else if('dot'in a)row.querySelector('.tones').hidden^=1;
  else if(a.tone){row.dataset.color=a.tone;row.querySelector('[data-dot]').style.background=TONES[a.tone];row.querySelector('.tones').hidden=true}
