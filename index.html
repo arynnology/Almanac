@@ -148,7 +148,7 @@ dialog .tickbox input{width:22px;height:22px;flex:none;accent-color:var(--accent
 .tracker{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));row-gap:2px;margin:0 -8px;text-align:center;align-items:center}
 .tracker>span{font-size:11px;color:var(--muted)}
 .day{display:grid;place-items:center;height:27px;padding:0}.day svg{width:19px;height:19px;fill:transparent;stroke:var(--line);stroke-width:1.4}
-.day.done svg{fill:var(--done);stroke:var(--done)}.day.missed svg{fill:var(--missed);stroke:var(--missed)}
+.day.on svg{fill:var(--c);stroke:var(--c)}
 .day.now{box-shadow:inset 0 0 0 1px var(--ink);border-radius:8px}.day:disabled{opacity:.5;cursor:default}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 8px;font-size:14px}.legend span{display:flex;align-items:center;gap:6px}
 .sheetrow{display:block;width:100%;padding:18px 0;border-bottom:1px solid var(--line)}.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));margin-top:8px}
@@ -157,6 +157,12 @@ dialog .tickbox input{width:22px;height:22px;flex:none;accent-color:var(--accent
 dialog .choice input{position:absolute;opacity:0;width:1px;height:1px}
 .choice i,.choice svg{width:30px;height:30px;border-radius:50%}.choice svg{fill:var(--muted);border-radius:0;padding:3px}
 .choice input:checked~i{outline:2px solid var(--ink);outline-offset:3px}.choice input:checked~svg{fill:var(--ink)}.choice input:checked~span{color:var(--ink);font-weight:500}.choice input:focus-visible~span{text-decoration:underline}
+.cols{margin-top:14px}.cols summary{cursor:pointer;font-size:13px;color:var(--muted);padding:6px 0}
+.cols>div{display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}.cols .chip{font-size:13px;padding:4px 12px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}.picks .chip{display:flex;align-items:center;gap:6px;white-space:normal}.picks .day{height:auto}
+.picks .chip[aria-pressed="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink)}
+.opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}dialog .opt-row input{flex:1;width:auto;min-width:0}
+.dot{width:28px;height:28px;border-radius:50%;flex:none}.tones{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -190,7 +196,7 @@ let S=examples();
 const LISTS=['priority','schedule','habit','goal','ahead','done','task','routine',...MORE];
 function samples(){return {task:[{id:uid(),title:'Submit course assignment',kind:'Assignment',due:ago(-5)},{id:uid(),title:'Pick up dry cleaning',kind:'To-do',due:ago(0)}],
  routine:[['Glass of water','Morning'],['Skincare','Morning'],['Plan the day','Morning'],['Tidy for ten minutes','Evening'],['Phone away','Evening']].map(([title,when])=>({id:uid(),title,when,log:[]}))}}
-function upgrade(s){if(!s.task)Object.assign(s,s.example?samples():{task:[],routine:[]});s.week=s.week||{};s.water=s.water||{};s.crop=s.crop||{};s.vision=s.vision||{};MORE.forEach(k=>s[k]=s[k]||[]);return s}
+function upgrade(s){if(!s.task)Object.assign(s,s.example?samples():{task:[],routine:[]});s.week=s.week||{};s.water=s.water||{};s.crop=s.crop||{};s.vision=s.vision||{};MORE.forEach(k=>s[k]=s[k]||[]);s.log.forEach(fixLog);return s}
 S=upgrade(S);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habit)S=upgrade(s)}catch(e){}
 let box=null; /* photo storage (IndexedDB); stays null if this browser refuses it */
@@ -365,10 +371,12 @@ function openForm(type,id,preset={}){
  if(type==='priority'&&!id&&S.priority.length>=3)return toast('Three is the limit. Finish one first.');
  const item=type==='name'?S:type==='focus'?S.focus[month()]:(type==='achievement'?null:S[type].find(x=>x.id===id));
  const [word,fields]=ALL[type],d=$('#sheet'),single=type==='name'||type==='focus';
- d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0),color:'Olive',off:'Cream',shape:'Circle'}[k]??'');if(t==='swatch'||t==='shapes')return logChoices(k,v,t);if(t==='folder')return folderPicker(k,v);if(t==='stars')return starPicker(k,v);if(t==='check')return `<label class="tickbox"><input id="f-${k}" name="${k}" type="checkbox" ${item&&(k==='track'?item.track!==false:item[k])?'checked':''}> ${l}</label>`;return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}${id&&S.photos[id]?'<button type="button" class="link" data-rmpic style="margin-top:18px">Remove photo</button>':''}<div class="actions"><button class="big" type="submit">Save</button>${id&&['inspo','pin','board'].includes(type)?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
+ d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0),shape:'Circle'}[k]??'');if(t==='options')return optionEditor(v||null);if(t==='shapes')return logChoices(k,v);if(t==='folder')return folderPicker(k,v);if(t==='stars')return starPicker(k,v);if(t==='check')return `<label class="tickbox"><input id="f-${k}" name="${k}" type="checkbox" ${item&&(k==='track'?item.track!==false:item[k])?'checked':''}> ${l}</label>`;return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}${id&&S.photos[id]?'<button type="button" class="link" data-rmpic style="margin-top:18px">Remove photo</button>':''}<div class="actions"><button class="big" type="submit">Save</button>${id&&['inspo','pin','board'].includes(type)?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k in v)v[k]=v[k].trim();
   if(fields.some(([k,,,opt])=>!opt&&k!=='name'&&!v[k]))return toast('Please fill in each field.');
   if(type==='health')v.title=v.kind;
+  if(type==='log'){v.options=readOptions();if(!v.options.length)return toast('Add at least one option.');if(!item)v.area=preset.area||'logs';
+   else for(const day in item.days)if(!v.options.some(o=>o.id===String(item.days[day])))delete item.days[day]}
   if(type==='note'){if(v.folder==='__new'){const name=v.newfolder||'';v.folder=folders().find(n=>n.toLowerCase()===name.toLowerCase())||name}delete v.newfolder}
   if(type==='board'&&!item)v.space=ui.space;
   if(type==='goal'){v.track=!!v.track;v.progress=String(Math.min(100,+v.progress||0));v.repeat=!!v.repeat&&v.horizon!=='Custom';

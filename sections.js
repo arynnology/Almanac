@@ -9,7 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
- log:['log sheet',[['title','Name of this log'],['color','Color','swatch'],['off','Missed color','swatch'],['shape','Shape','shapes']]],
+ log:['log sheet',[['title','Name of this log'],['options','Options','options',true],['shape','Shape','shapes']]],
  media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
  board:['board',[['title','Board name']]],
  pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
@@ -71,11 +71,12 @@ function habitsPage(){
 }
 function spark(points){if(points.length<2)return'';const v=points.map(Number),lo=Math.min(...v),r=Math.max(...v)-lo||1;return `<svg viewBox="0 0 300 80" style="width:100%" role="img" aria-label="Weight from ${v[0]} to ${v.at(-1)} pounds"><polyline fill="none" stroke="var(--accent)" stroke-width="1.5" points="${v.map((n,i)=>`${5+i*290/(v.length-1)},${70-(n-lo)/r*60}`).join(' ')}"/></svg>`}
 function healthPage(){
+ const sheet=openSheet('health');if(sheet)return logView(sheet,'My Health');
  const bar=monthBar(),m=ui.mm,all=S.health.filter(x=>x.date.startsWith(m)).sort((a,b)=>b.date.localeCompare(a.date));
  const of=k=>all.filter(x=>x.kind===k),avg=k=>{const a=of(k).filter(x=>x.value!=='');return a.length?Math.round(sum(a,'value')/new Set(a.map(x=>x.date)).size*10)/10:'–'};
  const wt=S.health.filter(x=>x.kind==='Weight'&&x.value!=='').sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
  const glasses=Object.entries(S.water).filter(([d,n])=>d.startsWith(m)&&n>0).map(x=>x[1]);
- return masthead('My Health')+`<button class="big" data-add="health">Log health</button>`+water()+title('Monthly summary')+bar+`<div class="stats">${tile(of('Workout').length,'workouts')}${tile(new Set(of('Gym visit').map(x=>x.date)).size,'gym days')}${tile(avg('Steps'),'average steps')}${tile(avg('Sleep'),'average hours slept')}${tile(glasses.length?Math.round(glasses.reduce((a,b)=>a+b,0)/glasses.length*10)/10:'–','glasses a day, when logged')}${tile(wt.length?wt.at(-1).value+' lb':'–','latest weight')}</div>${spark(wt.map(x=>x.value))}`+
+ return masthead('My Health')+`<button class="big" data-add="health">Log health</button>`+water()+title('Mind and wellness',add('log','New sheet',{area:'health'}))+sheetList('health','Track your mood, stress, symptoms or anything about how you feel.')+title('Monthly summary')+bar+`<div class="stats">${tile(of('Workout').length,'workouts')}${tile(new Set(of('Gym visit').map(x=>x.date)).size,'gym days')}${tile(avg('Steps'),'average steps')}${tile(avg('Sleep'),'average hours slept')}${tile(glasses.length?Math.round(glasses.reduce((a,b)=>a+b,0)/glasses.length*10)/10:'–','glasses a day, when logged')}${tile(wt.length?wt.at(-1).value+' lb':'–','latest weight')}</div>${spark(wt.map(x=>x.value))}`+
  title('Log')+(all.map(x=>line('health',x,x.kind,fmt(x.date)+(x.note?', '+x.note:''),x.value===''?'':x.value+' '+UNIT[x.kind])).join('')||none('Nothing logged this month.'))+
  title('Meal plan',add('meal','Plan a meal'))+(S.meal.filter(x=>x.slot!=='Idea'&&x.date>=ago(0)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>line('meal',x,x.title,fmt(x.date)+', '+x.slot)).join('')||none('Plan what you would enjoy eating.'))+
  title('Food ideas',add('meal','Add idea',{slot:'Idea'}))+(S.meal.filter(x=>x.slot==='Idea').map(x=>line('meal',x,x.title,x.note||'')).join('')||none('Save meals you want to try.'))+'</section>';
@@ -96,7 +97,7 @@ function noteCards(){
 }
 function collectionsPage(){
  const names=folders();if(!names.includes(ui.folder))ui.folder='';
- const tiles=ui.folder||!names.length?'':title('Your collections')+`<div class="scroll">${names.map(n=>{const c=S.note.filter(x=>x.folder===n).length;return `<button class="plain" style="flex:0 0 140px;scroll-snap-align:start;overflow-wrap:anywhere" data-folder="${esc(n)}"><h3 style="font-size:18px">${esc(n)}</h3><span class="sub">${c} ${c===1?'entry':'entries'}</span></button>`}).join('')}</div>`;
+ const tiles=ui.folder||!names.length?'':`<details class="cols"><summary>Your collections (${names.length})</summary><div>${names.map(n=>`<button class="chip" data-folder="${esc(n)}">${esc(n)} <span style="color:var(--muted)">${S.note.filter(x=>x.folder===n).length}</span></button>`).join('')}</div></details>`;
  return masthead(ui.folder?esc(ui.folder):'My Collections')+(ui.folder?'<button class="link" data-folder="" style="margin-bottom:16px">All collections</button>':'')+`<button class="big" data-add="note" ${ui.folder?`data-preset="${esc(JSON.stringify({folder:ui.folder}))}"`:''}>New entry</button><label for="q">Search</label><input id="q" class="field" value="${esc(ui.q)}">`+chips('nk',['All',...NOTEKINDS])+tiles+`<div id="cards">${noteCards()}</div></section>`}
 function travelPage(){
  return masthead('My Travel')+`<button class="big" data-add="trip">Add a destination</button>`+['Booked','Planning','Bucket list','Visited'].map(s=>{const g=S.trip.filter(x=>x.status===s);return g.length?title(s)+`<div class="scroll">${g.map(x=>`<article class="${S.photos[x.id]?'':'plain'}" style="flex:0 0 150px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere">${optionalPic(x,'aspect-ratio:2/3;border-radius:16px')}<button data-edit="trip:${x.id}" style="width:100%"><h3 style="font-size:17px">${esc(x.title)}${x.country?', '+esc(x.country):''}</h3><span class="sub">${x.start?fmt(x.start,{month:'short',day:'numeric',year:'numeric'}):'Someday'}</span>${x.cost?`<span class="sub">Estimated ${usd(x.cost)}</span>`:''}${x.budget?`<span class="sub">Budget ${usd(x.budget)}</span>`:''}<p class="clip" style="-webkit-line-clamp:2">${esc(x.activities)}</p></button>${S.photos[x.id]?'':addPic(x)}</article>`).join('')}</div>`:''}).join('')+(S.trip.length?'':none('Where would you love to go?'))+'</section>';
@@ -238,30 +239,60 @@ const TONES={Olive:'#6f7350',Sage:'#a7ab8f',Charcoal:'#55575c','Warm gray':'#b5a
 const SHAPES={Circle:'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z',Square:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z',Arch:'M4 21V11a8 8 0 0 1 16 0v10z',Star:'M12 2l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17.2l-6.2 3.5 1.5-6.9L2.1 9.1l7-.7z',Heart:'M12 21C5 16 2 12.5 2 8.5A5 5 0 0 1 12 6a5 5 0 0 1 10 2.5c0 4-3 7.5-10 12.5z',Diamond:'M12 2l8.5 10L12 22 3.5 12z'};
 const shapeIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES[k]||SHAPES.Circle}"/></svg>`;
 const tone=n=>{const c=TONES[n]||TONES.Olive;return dark()?`color-mix(in srgb,${c} 78%,white)`:c};
-const logStyle=l=>`--done:${tone(l.color)};--missed:${tone(l.off)}`;
 ui.log=null;ui.ly=null;
-const logChoices=(k,v,type)=>`<fieldset class="choice"><legend>${type==='swatch'?(k==='color'?'Color for done':'Color for missed'):'Shape'}</legend>${Object.keys(type==='swatch'?TONES:SHAPES).map(n=>`<label><input type="radio" name="${k}" value="${n}" ${n===v?'checked':''} aria-label="${n}">${type==='swatch'?`<i style="background:${TONES[n]}"></i>`:shapeIcon(n)}<span>${n}</span></label>`).join('')}</fieldset>`;
-const dayClass=(l,d)=>l.days[d]===1?'done':l.days[d]===0?'missed':'';
-function logStreak(l){let n=0,i=l.days[ago(0)]===undefined?1:0;while(l.days[ago(i)]===1){n++;i++}return n}
-function logsPage(){
- const l=S.log.find(x=>x.id===ui.log);
- if(!l){ui.log=null;return masthead('My Logs','A year at a glance, one mark a day.')+`<button class="big" data-add="log">New log sheet</button>`+
-  (S.log.map(x=>`<button class="sheetrow" data-x="log:${x.id}" style="${logStyle(x)}"><h3>${esc(x.title)}</h3><span class="sub">${logStreak(x)} day streak</span><span class="strip">${[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>`<b class="day ${dayClass(x,ago(n))}">${shapeIcon(x.shape)}</b>`).join('')}</span></button>`).join('')||none('Start one for reading, movement, journaling or anything else.'))+'</section>'}
- const t=ago(0),y=ui.ly||+t.slice(0,4),vals=Object.entries(l.days).filter(([d])=>d.startsWith(y+'-')).map(x=>x[1]);
- let h=masthead(esc(l.title))+`<div class="head"><button class="link" data-x="logback">All logs</button><button class="link" data-edit="log:${l.id}">Edit sheet</button></div><div style="${logStyle(l)}">
- <div class="legend"><span><b class="day done">${shapeIcon(l.shape)}</b>${vals.filter(v=>v===1).length} done</span><span><b class="day missed">${shapeIcon(l.shape)}</b>${vals.filter(v=>v===0).length} missed</span><span>${logStreak(l)} day streak</span></div>
- <p class="sub">Tap once for done, twice for missed, a third time to clear.</p>
+const logChoices=(k,v)=>`<fieldset class="choice"><legend>Shape</legend>${Object.keys(SHAPES).map(n=>`<label><input type="radio" name="${k}" value="${n}" ${n===v?'checked':''} aria-label="${n}">${shapeIcon(n)}<span>${n}</span></label>`).join('')}</fieldset>`;
+/* Each sheet has its own options. days[date] holds an option id. */
+function fixLog(l){if(!l.options){l.options=[{id:'1',label:'Done',color:l.color||'Olive'},{id:'0',label:'Missed',color:l.off||'Cream'}];delete l.color;delete l.off}l.days=l.days||{};l.area=l.area||'logs'}
+const TEMPLATES={'Done or missed':[['Done','Olive'],['Missed','Cream']],
+ 'Rate my day':[['5 stars','Olive'],['4 stars','Sage'],['3 stars','Cream'],['2 stars','Mauve'],['1 star','Burgundy']],
+ 'Mood':[['Joyful','Rose'],['Calm','Sage'],['Okay','Cream'],['Tired','Warm gray'],['Anxious','Mauve'],['Low','Navy']],
+ 'Health':[['Well','Sage'],['Cold','Slate'],['Fever','Rose'],['Headache','Cream'],['Stomach pain','Taupe'],['Body pain','Mauve'],['Nausea','Plum']]};
+const optionRow=o=>`<div class="opt-row" data-id="${esc(o.id)}" data-color="${esc(o.color)}"><button type="button" class="dot" data-dot style="background:${TONES[o.color]||TONES.Olive}" aria-label="Choose color"></button><input value="${esc(o.label)}" placeholder="Name this option" aria-label="Option name" maxlength="30"><button type="button" class="link" data-rm>Remove</button><div class="tones" hidden>${Object.entries(TONES).map(([n,c])=>`<button type="button" class="dot" data-tone="${n}" style="background:${c}" aria-label="${n}"></button>`).join('')}</div></div>`;
+const templateRows=name=>TEMPLATES[name].map(([label,color])=>optionRow({id:uid(),label,color})).join('');
+const optionEditor=v=>`<p class="sub" style="margin:18px 0 6px">${v?'Your options. Removing one clears the days marked with it.':'Start from a set, then rename, recolor or add your own.'}</p>${v?'':`<div style="display:flex;flex-wrap:wrap;gap:6px">${Object.keys(TEMPLATES).map(n=>`<button type="button" class="chip" data-tpl="${n}">${n}</button>`).join('')}</div>`}<div id="opts">${v?v.map(optionRow).join(''):templateRows('Done or missed')}</div><button type="button" class="link" data-addopt style="margin-top:10px">Add an option</button>`;
+const readOptions=()=>[...document.querySelectorAll('#opts .opt-row')].map(r=>({id:r.dataset.id,color:r.dataset.color,label:r.querySelector('input').value.trim()})).filter(o=>o.label);
+document.addEventListener('click',e=>{const b=e.target.closest('#sheet button');if(!b)return;const a=b.dataset,row=b.closest('.opt-row');
+ if(a.tpl)$('#opts').innerHTML=templateRows(a.tpl);
+ else if('addopt'in a){if(document.querySelectorAll('#opts .opt-row').length>=12)return toast('Twelve options is the limit.');const names=Object.keys(TONES),n=document.querySelectorAll('#opts .opt-row').length;$('#opts').insertAdjacentHTML('beforeend',optionRow({id:uid(),label:'',color:names[n%names.length]}))}
+ else if('rm'in a)row.remove();
+ else if('dot'in a)row.querySelector('.tones').hidden^=1;
+ else if(a.tone){row.dataset.color=a.tone;row.querySelector('[data-dot]').style.background=TONES[a.tone];row.querySelector('.tones').hidden=true}
+});
+const optionOf=(l,d)=>l.options.find(o=>o.id===String(l.days[d]));
+const cellStyle=o=>o?`style="--c:${tone(o.color)}"`:'';
+const mark=(l,o)=>`<b class="day ${o?'on':''}" ${cellStyle(o)}>${shapeIcon(l.shape)}</b>`;
+function logStreak(l){let n=0,i=optionOf(l,ago(0))?0:1;while(optionOf(l,ago(i))){n++;i++}return n}
+const sheetList=(area,empty)=>S.log.filter(x=>x.area===area).map(x=>`<button class="sheetrow" data-x="log:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${optionOf(x,ago(0))?'Today: '+esc(optionOf(x,ago(0)).label):'Not logged today'}</span><span class="strip">${[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>mark(x,optionOf(x,ago(n)))).join('')}</span></button>`).join('')||none(empty);
+const openSheet=area=>S.log.find(x=>x.id===ui.log&&x.area===area);
+function logView(l,back){
+ const t=ago(0),y=ui.ly||+t.slice(0,4),inYear=Object.keys(l.days).filter(d=>d.startsWith(y+'-')),now=optionOf(l,t);
+ let h=masthead(esc(l.title))+`<div class="head"><button class="link" data-x="logback">${back}</button><button class="link" data-edit="log:${l.id}">Edit sheet</button></div>
+ <p class="sub">Log today</p><div class="picks">${l.options.map(o=>`<button class="chip" data-mark="${l.id}:${t}:${esc(o.id)}" aria-pressed="${now===o}">${mark(l,o)}${esc(o.label)}</button>`).join('')}</div>
+ <div class="legend">${l.options.map(o=>`<span>${mark(l,o)}${esc(o.label)} ${inYear.filter(d=>optionOf(l,d)===o).length}</span>`).join('')}</div>
+ <p class="sub">${logStreak(l)} day logging streak. Tap any day to add or change it.</p>
  <div class="head" style="margin:14px 0 6px"><button class="link" data-x="logyear:${y-1}">${y-1}</button><h2>${y}</h2><button class="link" data-x="logyear:${y+1}">${y+1}</button></div>
  <div class="tracker"><span></span>${[...'JFMAMJJASOND'].map(m=>`<span>${m}</span>`).join('')}`;
- for(let day=1;day<=31;day++){h+=`<span>${day}</span>`;for(let m=0;m<12;m++){const date=new Date(y,m,day,12);if(date.getMonth()!==m){h+='<i></i>';continue}const d=iso(date);
-  h+=`<button class="day ${dayClass(l,d)} ${d===t?'now':''}" data-cell="${d}" ${d>t?'disabled':''} aria-label="${fmt(d,{month:'long',day:'numeric'})}, ${dayClass(l,d)||'not logged'}">${shapeIcon(l.shape)}</button>`}}
- return h+'</div></div></section>';
+ for(let day=1;day<=31;day++){h+=`<span>${day}</span>`;for(let m=0;m<12;m++){const date=new Date(y,m,day,12);if(date.getMonth()!==m){h+='<i></i>';continue}const d=iso(date),o=optionOf(l,d);
+  h+=`<button class="day ${o?'on':''} ${d===t?'now':''}" ${cellStyle(o)} data-cell="${d}" ${d>t?'disabled':''} aria-label="${fmt(d,{month:'long',day:'numeric'})}, ${o?esc(o.label):'not logged'}">${shapeIcon(l.shape)}</button>`}}
+ return h+'</div></section>';
+}
+function logsPage(){
+ const l=openSheet('logs');if(l)return logView(l,'All logs');
+ return masthead('My Logs','A year at a glance, one mark a day.')+`<button class="big" data-add="log">New log sheet</button>`+sheetList('logs','Start one for reading, movement, journaling or anything else.')+'</section>';
 }
 PAGES.logs=logsPage;
+function openDay(l,d){
+ const sheet=$('#sheet'),now=optionOf(l,d);
+ sheet.innerHTML=`<h2>${fmt(d,{weekday:'long',month:'long',day:'numeric'})}</h2><div class="picks">${l.options.map(o=>`<button class="chip" data-mark="${l.id}:${d}:${esc(o.id)}" aria-pressed="${now===o}">${mark(l,o)}${esc(o.label)}</button>`).join('')}</div><div class="actions">${now?`<button class="link" data-mark="${l.id}:${d}:">Clear this day</button>`:''}<button class="link" data-shut>Cancel</button></div>`;
+ sheet.showModal();
+}
 document.addEventListener('click',e=>{
  const cell=e.target.closest('[data-cell]');
- if(cell){const l=S.log.find(x=>x.id===ui.log),d=cell.dataset.cell,v=l.days[d];if(v===undefined)l.days[d]=1;else if(v===1)l.days[d]=0;else delete l.days[d];save();return render()}
- if(e.target.closest('[data-go="logs"]')){ui.log=null;ui.ly=null;return render()}
+ if(cell)return openDay(S.log.find(x=>x.id===ui.log),cell.dataset.cell);
+ const pick=e.target.closest('[data-mark]');
+ if(pick){const [id,d,opt]=pick.dataset.mark.split(':'),l=S.log.find(x=>x.id===id);if(opt)l.days[d]=opt;else delete l.days[d];save();$('#sheet').close();return render()}
+ if(e.target.closest('[data-shut]'))return $('#sheet').close();
+ if(e.target.closest('[data-go]')){ui.log=null;ui.ly=null;return render()}
  const b=e.target.closest('[data-x]');if(!b)return;const [act,a]=b.dataset.x.split(':');
  if(act==='log'){ui.log=a;ui.ly=null}else if(act==='logback')ui.log=null;else if(act==='logyear')ui.ly=+a;else return;
  render();scrollTo(0,0);
