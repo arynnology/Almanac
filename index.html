@@ -163,8 +163,8 @@ dialog .choice input{position:absolute;opacity:0;width:1px;height:1px}
 .picks .chip[aria-pressed="true"]{background:var(--surface);color:var(--ink);border-color:var(--ink)}
 .opt-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px}dialog .opt-row input{flex:1;width:auto;min-width:0}
 .dot{width:28px;height:28px;border-radius:50%;flex:none}.tones{width:100%;display:flex;flex-wrap:wrap;gap:8px;padding:4px 0}
-.arrange{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.toc .arrange span{flex:1;min-width:0;font-size:20px}
-.toc .arrange button{width:44px;height:40px;flex:none;justify-content:center;align-items:center;padding:0;border:1px solid var(--line);border-radius:20px}.toc .arrange button:disabled{opacity:.3}
+.arrange{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.arrange span,.toc .arrange span{flex:1;min-width:0;font:400 20px var(--display)}
+.arrange button,.toc .arrange button{display:flex;width:44px;height:40px;flex:none;justify-content:center;align-items:center;padding:0;border:1px solid var(--line);border-radius:20px}.arrange button:disabled{opacity:.3}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -259,35 +259,40 @@ const head=(t,type,word)=>`<div class="head"><h2>${t}</h2><button class="link" d
 function streak(h){let n=0,i=h.log.includes(ago(0))?0:1;while(h.log.includes(ago(i))){n++;i++}return n}
 const QUOTES=[['I am no bird; and no net ensnares me.','Charlotte Brontë, Jane Eyre'],['I am not afraid of storms, for I am learning how to sail my ship.','Louisa May Alcott, Little Women'],['There is a stubbornness about me that never can bear to be frightened at the will of others.','Jane Austen, Pride and Prejudice']];
 
-function home(){
+function homeParts(){
  const now=new Date(),h=now.getHours(),hello=h<5?'Still up':h<12?'Good morning':h<18?'Good afternoon':'Good evening';
  const qs=[...QUOTES,...S.inspo.filter(x=>x.kind==='Quote'&&!x.archived).map(x=>[x.title,x.by||'Saved by you'])];const q=qs[Math.floor((now-new Date(now.getFullYear(),0,0))/864e5)%qs.length];
  const f=S.focus[month()],today=iso(now),clock=now.toTimeString().slice(0,5);
  const day=S.schedule.filter(x=>x.date===today).sort((a,b)=>a.time.localeCompare(b.time));
  const ahead=S.ahead.filter(x=>x.date>=today).sort((a,b)=>a.date.localeCompare(b.date));
  const finished=S.done.filter(x=>x.on===today);
- return `<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-go="style">Appearance</button></header>
- <div class="cover">${pic('cover',art('#9a8c7b','#efe2cc'),'cover')}<div class="txt">
+ return {
+ cover:()=>`<div class="cover">${pic('cover',art('#9a8c7b','#efe2cc'),'cover')}<div class="txt">
   <p class="date">${now.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p>
-  <h1>${hello},<em><button data-add="name" aria-label="Edit your name">${esc(S.name||'your name')}</button></em></h1></div></div>
- ${S.example?`<p class="pad sub" style="padding-top:12px;text-align:center">You’re seeing example entries. <button class="link" data-clear>Start blank</button></p>`:''}
- <div class="quote pad"><p>“${esc(q[0])}”</p><span class="small">${esc(q[1])}</span></div>
- <div class="focus pad"><button data-add="focus"><span class="small">${now.toLocaleDateString('en-US',{month:'long'})} focus</span><h2>${esc(f?.title||'Choose your focus')}</h2><p>${esc(f?.note||'Tap to set an intention for this month.')}</p></button></div>
- <section class="pad">${head('Top three','priority','Add')}
+  <h1>${hello},<em><button data-add="name" aria-label="Edit your name">${esc(S.name||'your name')}</button></em></h1></div></div>`,
+ quote:()=>`<div class="quote pad"><p>“${esc(q[0])}”</p><span class="small">${esc(q[1])}</span></div>`,
+ focus:()=>`<div class="focus pad"><button data-add="focus"><span class="small">${now.toLocaleDateString('en-US',{month:'long'})} focus</span><h2>${esc(f?.title||'Choose your focus')}</h2><p>${esc(f?.note||'Tap to set an intention for this month.')}</p></button></div>`,
+ priority:()=>`<section class="pad">${head('Top three','priority','Add')}
   ${S.priority.map((p,i)=>`<div class="row"><span class="num">${i+1}</span><button class="main" data-edit="priority:${p.id}">${esc(p.title)}</button>${check('done',p.id,false,'Complete '+p.title)}</div>`).join('')||`<p class="empty">${finished.length?'All done for today.':'What would make today count? Add up to three.'}</p>`}
-  ${finished.length?`<p class="sub" style="margin-top:12px">Finished today: ${finished.map(x=>`<button class="link" data-undo="${x.id}" aria-label="Restore ${esc(x.title)}">${esc(x.title)}</button>`).join(' · ')}</p>`:''}</section>
- ${(()=>{const due=S.task.filter(x=>x.due&&x.due<=shift(today,7)).sort((a,b)=>a.due.localeCompare(b.due));return due.length?`<section class="pad">${head('Due soon','task','Add task')}${due.map(taskRow).join('')}</section>`:''})()}
- <section class="pad">${head('Today','schedule','Add time')}
-  ${day.map((x,i)=>`<button class="row ${day[i+1]&&day[i+1].time<=clock?'past':''}" style="width:100%" data-edit="schedule:${x.id}"><span class="time">${new Date('2000-01-01T'+x.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(/ [AP]M/,'')}<span class="sub">${x.time<'12'?'am':'pm'}</span></span><span class="main">${esc(x.title)}</span></button>`).join('')||'<p class="empty">An open day. Add a time block or appointment.</p>'}</section>
- <section class="pad">${head('Daily rituals','habit','New habit')}<div class="habits">
+  ${finished.length?`<p class="sub" style="margin-top:12px">Finished today: ${finished.map(x=>`<button class="link" data-undo="${x.id}" aria-label="Restore ${esc(x.title)}">${esc(x.title)}</button>`).join(' · ')}</p>`:''}</section>`,
+ due:()=>{const due=S.task.filter(x=>x.due&&x.due<=shift(today,7)).sort((a,b)=>a.due.localeCompare(b.due));return due.length?`<section class="pad">${head('Due soon','task','Add task')}${due.map(taskRow).join('')}</section>`:''},
+ schedule:()=>`<section class="pad">${head('Today','schedule','Add time')}
+  ${day.map((x,i)=>`<button class="row ${day[i+1]&&day[i+1].time<=clock?'past':''}" style="width:100%" data-edit="schedule:${x.id}"><span class="time">${new Date('2000-01-01T'+x.time).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(/ [AP]M/,'')}<span class="sub">${x.time<'12'?'am':'pm'}</span></span><span class="main">${esc(x.title)}</span></button>`).join('')||'<p class="empty">An open day. Add a time block or appointment.</p>'}</section>`,
+ habit:()=>`<section class="pad">${head('Daily rituals','habit','New habit')}<div class="habits">
   ${S.habit.map(x=>`<div class="habit">${check('habit',x.id,x.log.includes(today),'Mark '+x.title)}<button data-edit="habit:${x.id}" style="text-align:center"><b>${esc(x.title)}</b><span class="sub">${streak(x)} day streak</span></button><span class="dots" aria-label="Last seven days">${[6,5,4,3,2,1,0].map(n=>`<i class="${x.log.includes(ago(n))?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>
-  ${S.habit.length?'':'<p class="empty">Add a ritual you want to keep.</p>'}</section>
- <section class="pad">${head('In progress','goal','New goal')}${S.goal.filter(isDue).length>3?'<button class="link" data-go="goals">See all goals</button>':''}
-  ${S.goal.filter(isDue).slice(0,3).map(g=>`<button class="goal" data-edit="goal:${g.id}"><span><strong>${esc(g.title)}</strong>${g.track===false?'':`<span>${+g.progress||0}%</span>`}</span><span class="sub">${esc(g.area)}</span>${g.track===false?'':`<div class="bar"><i style="width:${+g.progress||0}%"></i></div>`}</button>`).join('')||'<p class="empty">Name one thing you’re working toward.</p>'}</section>
- <section class="pad">${head('Looking forward to','ahead','Add')}<div class="scroll">
-  ${ahead.map((x,i)=>{const days=Math.round((new Date(x.date+'T12:00')-new Date(today+'T12:00'))/864e5);return `<div class="card ${S.photos[x.id]?'':'plain'}">${optionalPic(x)}<button data-edit="ahead:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}, ${new Date(x.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></button>${S.photos[x.id]?'':addPic(x)}</div>`}).join('')||'<p class="empty">Add a date worth waiting for.</p>'}</div></section>`;
+  ${S.habit.length?'':'<p class="empty">Add a ritual you want to keep.</p>'}</section>`,
+ goal:()=>`<section class="pad">${head('In progress','goal','New goal')}${S.goal.filter(isDue).length>3?'<button class="link" data-go="goals">See all goals</button>':''}
+  ${S.goal.filter(isDue).slice(0,3).map(g=>`<button class="goal" data-edit="goal:${g.id}"><span><strong>${esc(g.title)}</strong>${g.track===false?'':`<span>${+g.progress||0}%</span>`}</span><span class="sub">${esc(g.area)}</span>${g.track===false?'':`<div class="bar"><i style="width:${+g.progress||0}%"></i></div>`}</button>`).join('')||'<p class="empty">Name one thing you’re working toward.</p>'}</section>`,
+ ahead:()=>`<section class="pad">${head('Looking forward to','ahead','Add')}<div class="scroll">
+  ${ahead.map(x=>{const days=Math.round((new Date(x.date+'T12:00')-new Date(today+'T12:00'))/864e5);return `<div class="card ${S.photos[x.id]?'':'plain'}">${optionalPic(x)}<button data-edit="ahead:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}, ${new Date(x.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></button>${S.photos[x.id]?'':addPic(x)}</div>`}).join('')||'<p class="empty">Add a date worth waiting for.</p>'}</div></section>`
+ };
 }
-
+function home(){
+ const parts={...homeParts(),...extraParts()},shown=homeKeys();
+ return `<header class="mast pad"><span class="logo">Almanac</span><span style="display:flex;gap:18px"><button class="small" data-go="customize">Customize</button><button class="small" data-go="style">Appearance</button></span></header>
+ ${S.example?`<p class="pad sub" style="padding-bottom:12px;text-align:center">You’re seeing example entries. <button class="link" data-clear>Start blank</button></p>`:''}
+ ${shown.map(k=>parts[k]?parts[k]():'').join('')||'<p class="pad empty">Your Home is clear. Tap Customize to add what you want to see.</p>'}`;
+}
 const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['vision','My Vision Board','Your year in pictures.'],['closet','My Closet','Outfits you love.'],['boards','My Boards','Ideas in pictures.'],['logs','My Logs','Daily trackers.'],['library','My Library','Movies and books.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
 const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-go="home">Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
 /* Contents order is yours to arrange; new sections join at the end */
@@ -361,7 +366,7 @@ function readBackup(text){
   const ok=LISTS.every(k=>Array.isArray(s[k])&&s[k].every(x=>x&&/^[a-z0-9]+$/.test(x.id)&&typeof x.title==='string'))&&[...s.habit,...s.routine].every(x=>Array.isArray(x.log))&&s.photos&&Object.values(s.photos).every(v=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v))&&s.focus;
   if(!ok)throw 0;pending=s;render()}catch(e){pending=null;toast('That isn’t an Almanac backup.')}
 }
-const route=()=>{const h=location.hash.slice(1);return ['contents','style','backup'].includes(h)||SECTIONS.some(x=>x[0]===h)?h:'home'};
+const route=()=>{const h=location.hash.slice(1);return ['contents','style','backup','customize'].includes(h)||SECTIONS.some(x=>x[0]===h)?h:'home'};
 let current='home';
 function render(anim){
  paint();const r=current;
@@ -386,7 +391,7 @@ function openForm(type,id,preset={}){
   if(fields.some(([k,,,opt])=>!opt&&k!=='name'&&!v[k]))return toast('Please fill in each field.');
   if(type==='health')v.title=v.kind;
   if(type==='log'){v.options=readOptions();if(!v.options.length)return toast('Add at least one option.');if(!item)v.area=preset.area||'logs';
-   else for(const day in item.days)if(!v.options.some(o=>o.id===String(item.days[day])))delete item.days[day]}
+   else for(const day in item.days){const keep=idsOf(item,day).filter(id=>v.options.some(o=>o.id===id));if(keep.length)item.days[day]=keep;else delete item.days[day]}}
   if(type==='note'){if(v.folder==='__new'){const name=v.newfolder||'';v.folder=folders().find(n=>n.toLowerCase()===name.toLowerCase())||name}delete v.newfolder}
   if(type==='board'&&!item)v.space=ui.space;
   if(type==='goal'){v.track=!!v.track;v.progress=String(Math.min(100,+v.progress||0));v.repeat=!!v.repeat&&v.horizon!=='Custom';
@@ -436,7 +441,7 @@ document.addEventListener('click',e=>{
   setTimeout(()=>{S.priority=S.priority.filter(x=>x!==p);S.done.push({...p,on:ago(0)});save();render();toast('Moved to accomplishments',p.id)},380)}
  else if(a.undo){const p=S.done.find(x=>x.id===a.undo);if(!p)return;
   const again=p.src&&S.goal.find(x=>x.id===p.src);if(again){S.done=S.done.filter(x=>x!==p);delete again.back;again.progress=p.progress;$('#toast').hidden=true;save();render();return}const list=p.from==='task'?'task':p.from==='goal'?'goal':'priority';if(list==='priority'&&S.priority.length>=3)return toast('Your top three is full.');S.done=S.done.filter(x=>x!==p);const {on,from,src,back,...item}=p;if(src)item.id=src;S[list].push(item);$('#toast').hidden=true;save();render()}
- else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,order:S.order,week:S.week,crop:S.crop,water:S.water,vision:S.vision,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
+ else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,order:S.order,home:S.home,week:S.week,crop:S.crop,water:S.water,vision:S.vision,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
 });
 document.addEventListener('input',e=>{const w=e.target.dataset.week;if(w){S.week[w]=e.target.value;save()}});
 document.addEventListener('change',e=>{

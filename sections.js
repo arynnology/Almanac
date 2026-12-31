@@ -253,22 +253,32 @@ document.addEventListener('click',e=>{const b=e.target.closest('#sheet button');
  else if('dot'in a)row.querySelector('.tones').hidden^=1;
  else if(a.tone){row.dataset.color=a.tone;row.querySelector('[data-dot]').style.background=TONES[a.tone];row.querySelector('.tones').hidden=true}
 });
-const optionOf=(l,d)=>l.options.find(o=>o.id===String(l.days[d]));
-const cellStyle=o=>o?`style="--c:${tone(o.color)}"`:'';
-const mark=(l,o)=>`<b class="day ${o?'on':''}" ${cellStyle(o)}>${shapeIcon(l.shape)}</b>`;
-function logStreak(l){let n=0,i=optionOf(l,ago(0))?0:1;while(optionOf(l,ago(i))){n++;i++}return n}
-const sheetList=(area,empty)=>S.log.filter(x=>x.area===area).map(x=>`<button class="sheetrow" data-x="log:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${optionOf(x,ago(0))?'Today: '+esc(optionOf(x,ago(0)).label):'Not logged today'}</span><span class="strip">${[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>mark(x,optionOf(x,ago(n)))).join('')}</span></button>`).join('')||none(empty);
+/* A day can hold several options; older sheets saved a single value */
+const idsOf=(l,d)=>[].concat(l.days[d]??[]).map(String);
+const picksOf=(l,d)=>{const ids=idsOf(l,d);return l.options.filter(o=>ids.includes(o.id))};
+document.body.insertAdjacentHTML('beforeend',`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(SHAPES).map(([n,d])=>`<clipPath id="clip-${n}"><path d="${d}"/></clipPath>`).join('')}</defs></svg>`);
+/* One color fills the shape; several split it into equal stripes */
+function glyph(l,list){
+ if(list.length<2)return shapeIcon(l.shape);
+ const name=SHAPES[l.shape]?l.shape:'Circle',w=18/list.length;
+ return `<svg viewBox="0 0 24 24" class="multi" aria-hidden="true"><g clip-path="url(#clip-${name})">${list.map((o,i)=>{const a=i?3+i*w:0,b=i===list.length-1?24:3+(i+1)*w;return `<rect x="${a}" y="0" width="${b-a}" height="24" style="fill:${tone(o.color)}"/>`}).join('')}</g></svg>`}
+const cellStyle=list=>list.length===1?`style="--c:${tone(list[0].color)}"`:'';
+const mark=(l,list)=>`<b class="day ${list.length===1?'on':''}" ${cellStyle(list)}>${glyph(l,list)}</b>`;
+const words=list=>list.map(o=>o.label).join(', ');
+function logStreak(l){let n=0,i=picksOf(l,ago(0)).length?0:1;while(picksOf(l,ago(i)).length){n++;i++}return n}
+const pickButtons=(l,d)=>{const now=picksOf(l,d);return `<div class="picks">${l.options.map(o=>`<button class="chip" data-mark="${l.id}:${d}:${esc(o.id)}" aria-pressed="${now.includes(o)}">${mark(l,[o])}${esc(o.label)}</button>`).join('')}</div>`};
+const sheetList=(area,empty)=>S.log.filter(x=>x.area===area).map(x=>`<button class="sheetrow" data-x="log:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${picksOf(x,ago(0)).length?'Today: '+esc(words(picksOf(x,ago(0)))):'Not logged today'}</span><span class="strip">${[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>mark(x,picksOf(x,ago(n)))).join('')}</span></button>`).join('')||none(empty);
 const openSheet=area=>S.log.find(x=>x.id===ui.log&&x.area===area);
 function logView(l,back){
- const t=ago(0),y=ui.ly||+t.slice(0,4),inYear=Object.keys(l.days).filter(d=>d.startsWith(y+'-')),now=optionOf(l,t);
+ const t=ago(0),y=ui.ly||+t.slice(0,4),inYear=Object.keys(l.days).filter(d=>d.startsWith(y+'-'));
  let h=masthead(esc(l.title))+`<div class="head"><button class="link" data-x="logback">${back}</button><button class="link" data-edit="log:${l.id}">Edit sheet</button></div>
- <p class="sub">Log today</p><div class="picks">${l.options.map(o=>`<button class="chip" data-mark="${l.id}:${t}:${esc(o.id)}" aria-pressed="${now===o}">${mark(l,o)}${esc(o.label)}</button>`).join('')}</div>
- <div class="legend">${l.options.map(o=>`<span>${mark(l,o)}${esc(o.label)} ${inYear.filter(d=>optionOf(l,d)===o).length}</span>`).join('')}</div>
+ <p class="sub">Log today. Pick as many as apply.</p>${pickButtons(l,t)}
+ <div class="legend">${l.options.map(o=>`<span>${mark(l,[o])}${esc(o.label)} ${inYear.filter(d=>idsOf(l,d).includes(o.id)).length}</span>`).join('')}</div>
  <p class="sub">${logStreak(l)} day logging streak. Tap any day to add or change it.</p>
  <div class="head" style="margin:14px 0 6px"><button class="link" data-x="logyear:${y-1}">${y-1}</button><h2>${y}</h2><button class="link" data-x="logyear:${y+1}">${y+1}</button></div>
  <div class="tracker"><span></span>${[...'JFMAMJJASOND'].map(m=>`<span>${m}</span>`).join('')}`;
- for(let day=1;day<=31;day++){h+=`<span>${day}</span>`;for(let m=0;m<12;m++){const date=new Date(y,m,day,12);if(date.getMonth()!==m){h+='<i></i>';continue}const d=iso(date),o=optionOf(l,d);
-  h+=`<button class="day ${o?'on':''} ${d===t?'now':''}" ${cellStyle(o)} data-cell="${d}" ${d>t?'disabled':''} aria-label="${fmt(d,{month:'long',day:'numeric'})}, ${o?esc(o.label):'not logged'}">${shapeIcon(l.shape)}</button>`}}
+ for(let day=1;day<=31;day++){h+=`<span>${day}</span>`;for(let m=0;m<12;m++){const date=new Date(y,m,day,12);if(date.getMonth()!==m){h+='<i></i>';continue}const d=iso(date),o=picksOf(l,d);
+  h+=`<button class="day ${o.length===1?'on':''} ${d===t?'now':''}" ${cellStyle(o)} data-cell="${d}" ${d>t?'disabled':''} aria-label="${fmt(d,{month:'long',day:'numeric'})}, ${o.length?esc(words(o)):'not logged'}">${glyph(l,o)}</button>`}}
  return h+'</div></section>';
 }
 function logsPage(){
@@ -277,15 +287,16 @@ function logsPage(){
 }
 PAGES.logs=logsPage;
 function openDay(l,d){
- const sheet=$('#sheet'),now=optionOf(l,d);
- sheet.innerHTML=`<h2>${fmt(d,{weekday:'long',month:'long',day:'numeric'})}</h2><div class="picks">${l.options.map(o=>`<button class="chip" data-mark="${l.id}:${d}:${esc(o.id)}" aria-pressed="${now===o}">${mark(l,o)}${esc(o.label)}</button>`).join('')}</div><div class="actions">${now?`<button class="link" data-mark="${l.id}:${d}:">Clear this day</button>`:''}<button class="link" data-shut>Cancel</button></div>`;
- sheet.showModal();
+ const sheet=$('#sheet');
+ sheet.innerHTML=`<h2>${fmt(d,{weekday:'long',month:'long',day:'numeric'})}</h2><p class="sub">Pick as many as apply.</p>${pickButtons(l,d)}<div class="actions"><button class="big" data-shut>Done</button>${picksOf(l,d).length?`<button class="link" data-mark="${l.id}:${d}:">Clear this day</button>`:''}</div>`;
+ if(!sheet.open)sheet.showModal();
 }
 document.addEventListener('click',e=>{
  const cell=e.target.closest('[data-cell]');
  if(cell)return openDay(S.log.find(x=>x.id===ui.log),cell.dataset.cell);
  const pick=e.target.closest('[data-mark]');
- if(pick){const [id,d,opt]=pick.dataset.mark.split(':'),l=S.log.find(x=>x.id===id);if(opt)l.days[d]=opt;else delete l.days[d];save();$('#sheet').close();return render()}
+ if(pick){const [id,d,opt]=pick.dataset.mark.split(':'),l=S.log.find(x=>x.id===id);const ids=idsOf(l,d),next=!opt?[]:ids.includes(opt)?ids.filter(x=>x!==opt):[...ids,opt];if(next.length)l.days[d]=next;else delete l.days[d];save();
+  const inSheet=pick.closest('#sheet');render();if(inSheet){if(opt)openDay(l,d);else $('#sheet').close()}return}
  if(e.target.closest('[data-shut]'))return $('#sheet').close();
  if(e.target.closest('[data-go]')){ui.log=null;ui.ly=null;return render()}
  const b=e.target.closest('[data-x]');if(!b)return;const [act,a]=b.dataset.x.split(':');
@@ -298,3 +309,36 @@ ui.folder='';
 const folders=()=>[...new Set(S.note.map(n=>n.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 const folderPicker=(k,v)=>`<label for="f-folder">Collection</label><select id="f-folder" name="${k}"><option value="">None</option>${folders().map(n=>`<option value="${esc(n)}" ${n===v?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new">+ New collection</option></select><input id="f-newfolder" name="newfolder" placeholder="Name your new collection" aria-label="New collection name" maxlength="60" hidden>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-folder]');if(!b)return;ui.folder=b.dataset.folder;ui.q='';ui.nk='All';render();scrollTo(0,0)});
+
+/* Home blocks: the originals plus a brief view of any section. Hiding one never deletes anything. */
+const HOME_DEFAULT=['cover','quote','focus','priority','due','schedule','habit','goal','ahead'];
+const HOME_NAMES={cover:'Cover and greeting',quote:'Daily quote',focus:'Monthly focus',priority:'Top three',due:'Due soon',schedule:'Today’s schedule',habit:'Daily rituals',goal:'Goals in progress',ahead:'Looking forward to',
+ logs:'Quick log',vision:'Vision board',closet:'Closet',boards:'Boards',library:'Library',year:'Year vision',health:'Water and health',money:'Money this month',collections:'Collections',travel:'Travel',inspiration:'Women I admire',accomplishments:'Accomplishments'};
+const homeKeys=()=>(Array.isArray(S.home)?S.home:HOME_DEFAULT).filter(k=>Object.hasOwn(HOME_NAMES,k));
+const peek=(key,go,body)=>`<section class="pad"><div class="head"><h2>${HOME_NAMES[key]}</h2><button class="link" data-go="${go}">Open</button></div>${body}</section>`;
+function extraParts(){
+ const pinned=space=>{const ids=S.board.filter(b=>b.space===space&&!b.archived).map(b=>b.id);return S.pin.filter(p=>ids.includes(p.board)&&!p.archived&&S.photos[p.id])};
+ const pics=(list,empty)=>list.length?grid(list.slice(-6).reverse().map(pinCard)):none(empty);
+ const words2=(list,empty)=>list.length?list.map(([a,b])=>`<div class="row"><span class="main">${esc(a)}<span class="sub">${esc(b)}</span></span></div>`).join(''):none(empty);
+ return {
+  logs:()=>peek('logs','logs',S.log.map(l=>`<p style="font:400 18px var(--display)">${esc(l.title)}</p>${pickButtons(l,ago(0))}`).join('')||none('Make a log sheet and you can mark it from here.')),
+  vision:()=>peek('vision','vision',pics(S.pin.filter(p=>p.board==='v'+visionYear()&&!p.archived&&S.photos[p.id]),'Add pictures to your vision board.')),
+  closet:()=>peek('closet','closet',pics(pinned('closet'),'Add outfits to a board in your closet.')),
+  boards:()=>peek('boards','boards',pics(pinned('boards'),'Add pictures to a board.')),
+  library:()=>peek('library','library',words2(S.media.slice(-3).reverse().map(x=>[x.title,[x.kind,x.by,+x.rating?x.rating+' stars':''].filter(Boolean).join(', ')]),'Log a movie or book.')),
+  year:()=>peek('year','year',S.vision[visionYear()]?`<p style="font:italic 400 20px/1.5 var(--display);white-space:pre-wrap;overflow-wrap:anywhere">${esc(S.vision[visionYear()])}</p>`:none('Write your vision in My Year.')),
+  health:()=>peek('health','health',water().replace(/^<div class="head"[\s\S]*?<\/h2><\/div>/,'')+'<button class="link" data-add="health" style="margin-top:12px">Log health</button>'),
+  money:()=>{const t=S.money.filter(x=>x.date.startsWith(month())),inc=sum(t.filter(x=>x.kind==='Income'),'amount'),out=sum(t.filter(x=>x.kind==='Expense'),'amount');return peek('money','money',`<div class="stats">${tile(usd(out),'spent')}${tile(usd(inc-out),'left over')}</div><button class="link" data-add="money">Add income or expense</button>`)},
+  collections:()=>peek('collections','collections',words2(S.note.slice(-3).reverse().map(x=>[x.title,x.folder||x.kind]),'Save your first idea.')),
+  travel:()=>peek('travel','travel',words2(S.trip.filter(x=>x.status!=='Visited').slice(-3).reverse().map(x=>[x.title,x.status]),'Add a destination.')),
+  inspiration:()=>{const w=S.inspo.filter(x=>x.kind==='Women I admire'&&!x.archived).reverse();return peek('inspiration','inspiration',w.length?pins(w):none('Add women you admire.'))},
+  accomplishments:()=>peek('accomplishments','accomplishments',words2([...S.done].sort((a,b)=>b.on.localeCompare(a.on)).slice(0,3).map(x=>[x.title,fmt(x.on)]),'Finished things will show here.'))
+ };
+}
+PAGES.customize=()=>{const on=homeKeys(),off=Object.keys(HOME_NAMES).filter(k=>!on.includes(k));
+ return masthead('Your Home','Choose what you see and in what order. Removing something here keeps everything you saved.')+title('On Home')+
+ (on.map((k,i)=>`<div class="arrange"><span>${HOME_NAMES[k]}</span><button data-hb="up:${k}" aria-label="Move ${HOME_NAMES[k]} up" ${i?'':'disabled'}>↑</button><button data-hb="down:${k}" aria-label="Move ${HOME_NAMES[k]} down" ${i<on.length-1?'':'disabled'}>↓</button><button data-hb="off:${k}" aria-label="Remove ${HOME_NAMES[k]}">×</button></div>`).join('')||none('Nothing yet.'))+
+ title('Tucked away')+(off.map(k=>`<div class="arrange"><span>${HOME_NAMES[k]}</span><button data-hb="on:${k}" aria-label="Add ${HOME_NAMES[k]}">+</button></div>`).join('')||none('Everything is on Home.'))+'</section>'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const [act,k]=b.dataset.hb.split(':'),on=homeKeys(),i=on.indexOf(k);
+ if(act==='on')on.push(k);else if(act==='off')on.splice(i,1);else{const n=i+(act==='up'?-1:1);if(n<0||n>=on.length)return;[on[i],on[n]]=[on[n],on[i]]}
+ S.home=on;save();render()});
