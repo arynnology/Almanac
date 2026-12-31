@@ -1,5 +1,5 @@
 /* The chapters beyond Home and Planner, plus calendar files. */
-const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo'];
+const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo','board','pin'];
 const HORIZONS=['Daily','Weekly','Monthly','Quarterly','Yearly','Custom'];
 const YEARKINDS=['Aspiration','Goal','Person who inspires me','Place to visit','Experience','Intention'];
 const HEALTH=['Workout','Gym visit','Steps','Sleep','Weight'];
@@ -9,6 +9,8 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
+ board:['board',[['title','Board name']]],
+ pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
  goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['repeat','Repeat this goal','check',true],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
  category:['category',[['title','Category name']]],
  year:['to your year',[['title','Name it'],['kind','Kind','select',false,YEARKINDS],['year','Year','number'],['note','Why it matters','long',true]]],
@@ -135,4 +137,61 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
  if(e.target.id==='q'){ui.q=e.target.value;$('#cards').innerHTML=noteCards()}
  if(e.target.dataset.vision){S.vision[e.target.dataset.vision]=e.target.value;save()}
+});
+
+/* Picture boards: a yearly vision board, a closet and free-form idea boards */
+const visionYear=()=>Math.max(2027,new Date().getFullYear()); // 2027 is the first board, so it never resets on 1 Jan 2027
+ui.board={closet:null,boards:null};ui.vy=null;ui.space='boards';
+function pinCard(p){const src=S.photos[p.id];return `<button data-x="pin:${p.id}" data-pin="${p.id}" class="pin">${src?`<div class="frame"><img src="${src}" alt="${esc(p.title||'Saved picture')}" style="${framing(S.crop?.[p.id])}">${p.achieved?'<span class="badge">Achieved</span>':''}</div>`:'<div class="plain">No photo</div>'}${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.note?`<p class="clip">${esc(p.note)}</p>`:''}</button>`}
+/* Three columns, filled in turn so the newest pictures sit across the top */
+const grid=items=>`<div class="masonry">${[0,1,2].map(c=>`<div>${items.filter((_,i)=>i%3===c).join('')}</div>`).join('')}</div>`;
+function pinBoard(id){
+ const all=S.pin.filter(p=>p.board===id).reverse(),now=all.filter(p=>!p.archived),old=all.filter(p=>p.archived);
+ return `<label class="big addmany">Add pictures<input type="file" accept="image/*" multiple data-pins="${id}"></label>
+ <p class="sub" style="margin:10px 0">${now.length?now.length+(now.length===1?' picture':' pictures')+'. Tap one to read or write its story.':'Choose one or several photos to start.'}</p>`+
+ grid(now.map(pinCard))+(old.length?title('Archived pictures')+grid(old.map(pinCard)):'');
+}
+function visionPage(){
+ const cur=visionYear(),y=ui.vy||cur;
+ const past=[...new Set([2026,...S.pin.filter(p=>/^v\d{4}$/.test(p.board)).map(p=>+p.board.slice(1))])].filter(n=>n!==cur).sort((a,b)=>b-a);
+ return masthead(y+' Vision Board',y===cur?'What you are calling in this year.':'From your archive.')+(y===cur?'':`<button class="link" data-x="vy:${cur}">Back to ${cur}</button>`)+pinBoard('v'+y)+
+ title('Archive')+past.filter(n=>n!==y).map(n=>`<div class="row"><button class="main" data-x="vy:${n}">${n} board<span class="sub">${S.pin.filter(p=>p.board==='v'+n).length} saved</span></button></div>`).join('')+'</section>';
+}
+function boardsPage(space,name,intro){
+ ui.space=space;const open=S.board.find(b=>b.id===ui.board[space]);
+ if(open)return masthead(esc(open.title),open.archived?'Archived board.':'')+`<div class="head"><button class="link" data-x="open:${space}:">All boards</button><button class="link" data-edit="board:${open.id}">Rename or archive</button></div>`+pinBoard(open.id)+'</section>';
+ const mine=S.board.filter(b=>b.space===space);
+ const cover=b=>{const pins=S.pin.filter(p=>p.board===b.id&&!p.archived),p=pins.filter(p=>S.photos[p.id]).at(-1);return `<button class="pin" data-x="open:${space}:${b.id}">${p?`<div class="frame"><img src="${S.photos[p.id]}" alt="" style="${framing(S.crop?.[p.id])}"></div>`:'<div class="frame"></div>'}<h3>${esc(b.title)}</h3><span class="sub">${pins.length} ${pins.length===1?'picture':'pictures'}</span></button>`};
+ const live=mine.filter(b=>!b.archived),old=mine.filter(b=>b.archived);
+ return masthead(name,intro)+`<button class="big" data-add="board">New board</button><div style="margin-top:20px">${live.length?grid(live.map(cover)):none(space==='closet'?'Make a board for a mood, a season or an occasion.':'Make your first board.')}</div>`+(old.length?title('Archived boards')+grid(old.map(cover)):'')+'</section>';
+}
+Object.assign(PAGES,{vision:visionPage,closet:()=>boardsPage('closet','My Closet','Outfits and the aesthetic you are growing into.'),boards:()=>boardsPage('boards','My Boards','Ideas and pictures that inspire you.')});
+
+function showPin(id){
+ const p=S.pin.find(x=>x.id===id),d=$('#sheet');if(!p)return d.close();
+ d.innerHTML=`${S.photos[id]?`<img src="${S.photos[id]}" alt="" style="display:block;margin:auto;max-height:52vh;border-radius:16px">`:''}
+ <h2 style="margin-top:16px;overflow-wrap:anywhere">${esc(p.title)}</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">${esc(p.note)||'<span class="sub">No story written yet.</span>'}</p>
+ <div class="actions" style="flex-wrap:wrap"><button class="link" id="pwrite">${p.note?'Edit words':'Write its story'}</button>${S.photos[id]?'<button class="link" id="pcrop">Move and crop</button>':''}${p.board[0]==='v'&&/^v\d/.test(p.board)?`<button class="link" id="pdone">${p.achieved?'Not achieved yet':'Mark achieved'}</button>`:''}<button class="link" id="pclose">Close</button></div>`;
+ $('#pwrite').onclick=()=>{d.close();openForm('pin',id)};
+ if($('#pcrop'))$('#pcrop').onclick=()=>openCrop(id);
+ if($('#pdone'))$('#pdone').onclick=()=>{if(p.achieved)delete p.achieved;else p.achieved=ago(0);save();render();showPin(id)};
+ $('#pclose').onclick=()=>d.close();
+ if(!d.open)d.showModal();
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-x]');if(!b)return;const [act,a,c]=b.dataset.x.split(':');
+ if(act==='pin')showPin(a);
+ else if(act==='vy'){ui.vy=+a;render();scrollTo(0,0)}
+ else if(act==='open'){ui.board[a]=c||null;render();scrollTo(0,0)}
+});
+function shrink(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.72))};
+ img.onerror=()=>{URL.revokeObjectURL(url);no()};img.src=url})}
+document.addEventListener('change',async e=>{
+ const board=e.target.dataset.pins;if(!board)return;const files=[...e.target.files],added=[];let failed=0;
+ for(const [i,f] of files.entries()){toast(`Adding ${i+1} of ${files.length}`);try{const id=uid();S.photos[id]=await shrink(f);added.push(id)}catch(err){failed++}}
+ S.pin.push(...added.map(id=>({id,board,title:'',note:''})));
+ if(await keepPhotos()&&save())toast(failed?`${added.length} added, ${failed} couldn’t be opened`:added.length+' added');
+ else{S.pin=S.pin.filter(p=>!added.includes(p.id));added.forEach(id=>delete S.photos[id]);save();toast('Couldn’t save those. Storage may be full.')}
+ render();
 });
