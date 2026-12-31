@@ -1,5 +1,5 @@
 /* The chapters beyond Home and Planner, plus calendar files. */
-const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo','board','pin'];
+const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo','board','pin','media'];
 const HORIZONS=['Daily','Weekly','Monthly','Quarterly','Yearly','Custom'];
 const YEARKINDS=['Aspiration','Goal','Person who inspires me','Place to visit','Experience','Intention'];
 const HEALTH=['Workout','Gym visit','Steps','Sleep','Weight'];
@@ -9,6 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
+ media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
  board:['board',[['title','Board name']]],
  pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
  goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['repeat','Repeat this goal','check',true],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
@@ -171,10 +172,11 @@ function showPin(id){
  const p=S.pin.find(x=>x.id===id),d=$('#sheet');if(!p)return d.close();
  d.innerHTML=`${S.photos[id]?`<img src="${S.photos[id]}" alt="" style="display:block;margin:auto;max-height:52vh;border-radius:16px">`:''}
  <h2 style="margin-top:16px;overflow-wrap:anywhere">${esc(p.title)}</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">${esc(p.note)||'<span class="sub">No story written yet.</span>'}</p>
- <div class="actions" style="flex-wrap:wrap"><button class="link" id="pwrite">${p.note?'Edit words':'Write its story'}</button>${S.photos[id]?'<button class="link" id="pcrop">Move and crop</button>':''}${p.board[0]==='v'&&/^v\d/.test(p.board)?`<button class="link" id="pdone">${p.achieved?'Not achieved yet':'Mark achieved'}</button>`:''}<button class="link" id="pclose">Close</button></div>`;
+ <div class="actions" style="flex-wrap:wrap"><button class="link" id="pwrite">${p.note?'Edit words':'Write its story'}</button>${S.photos[id]?'<button class="link" id="pcrop">Move and crop</button>':''}${p.board[0]==='v'&&/^v\d/.test(p.board)?`<button class="link" id="pdone">${p.achieved?'Not achieved yet':'Mark achieved'}</button>`:''}<button class="link" id="pdel">Delete</button><button class="link" id="pclose">Close</button></div>`;
  $('#pwrite').onclick=()=>{d.close();openForm('pin',id)};
  if($('#pcrop'))$('#pcrop').onclick=()=>openCrop(id);
  if($('#pdone'))$('#pdone').onclick=()=>{if(p.achieved)delete p.achieved;else p.achieved=ago(0);save();render();showPin(id)};
+ $('#pdel').onclick=e=>removeEntry('pin',id,e.target);
  $('#pclose').onclick=()=>d.close();
  if(!d.open)d.showModal();
 }
@@ -195,3 +197,34 @@ document.addEventListener('change',async e=>{
  else{S.pin=S.pin.filter(p=>!added.includes(p.id));added.forEach(id=>delete S.photos[id]);save();toast('Couldn’t save those. Storage may be full.')}
  render();
 });
+
+/* Library: films and books, with half-star ratings */
+ui.lk='All';
+const stars=r=>+r?`<span class="stars" style="--r:${+r*20}%" role="img" aria-label="${+r} out of 5 stars">★★★★★</span>`:'';
+const starPicker=(k,v)=>`<label>Your rating</label><div class="pick"><span class="stars" style="--r:${(+v||0)*20}%" aria-hidden="true">★★★★★</span><div>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-star="${n/2}" aria-label="${n/2} stars"></button>`).join('')}</div></div><input type="hidden" id="f-${k}" name="${k}" value="${esc(v)}"><p class="sub"><span id="starword">${+v?+v+' out of 5':'Tap the left or right half of a star'}</span> <button type="button" class="link" data-star="">Clear</button></p>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(!b)return;const v=b.dataset.star;
+ $('#f-rating').value=v;$('#sheet .pick .stars').style.setProperty('--r',(+v||0)*20+'%');$('#starword').textContent=v?v+' out of 5':'No rating'});
+/* Two taps to delete, from a picture or library screen */
+function removeEntry(list,id,button){if(!button.dataset.sure){button.dataset.sure=1;button.textContent='Tap again to delete';return}
+ S[list]=S[list].filter(x=>x.id!==id);delete S.photos[id];if(S.crop)delete S.crop[id];save();keepPhotos();$('#sheet').close();render();toast('Deleted')}
+function libraryPage(){
+ const list=S.media.filter(x=>ui.lk==='All'||x.kind+'s'===ui.lk).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const year=String(new Date().getFullYear()),count=k=>S.media.filter(x=>x.kind===k&&(x.date||'').startsWith(year)).length;
+ const card=x=>`<button class="pin" data-x="media:${x.id}" data-pin="${x.id}">${S.photos[x.id]?`<div class="frame"><img src="${S.photos[x.id]}" alt="" style="${framing(S.crop?.[x.id])}"></div>`:`<div class="plain" style="aspect-ratio:auto"><h3>${esc(x.title)}</h3></div>`}${S.photos[x.id]?`<h3>${esc(x.title)}</h3>`:''}<span class="sub">${esc(x.by)}</span><span class="sub">${stars(x.rating)}</span></button>`;
+ return masthead('My Library','What you have watched and read.')+`<div class="stats">${tile(count('Movie'),'movies in '+year)}${tile(count('Book'),'books in '+year)}</div><button class="big" data-add="media">Log a movie or book</button>`+chips('lk',['All','Movies','Books'])+
+ `<div style="margin-top:18px">${list.length?grid(list.map(card)):none('Log the last thing you loved.')}</div></section>`;
+}
+PAGES.library=libraryPage;
+function showMedia(id){
+ const x=S.media.find(m=>m.id===id),d=$('#sheet');if(!x)return d.close();
+ d.innerHTML=`${S.photos[id]?`<img src="${S.photos[id]}" alt="" style="display:block;margin:auto;max-height:45vh;border-radius:14px">`:`<label class="addpic">Add ${x.kind==='Book'?'cover':'poster'}<input type="file" accept="image/*" data-photo="${id}"></label>`}
+ <h2 style="margin-top:14px;overflow-wrap:anywhere">${esc(x.title)}</h2><p class="sub">${[x.kind,esc(x.by),x.date?fmt(x.date,{month:'long',day:'numeric',year:'numeric'}):''].filter(Boolean).join(', ')}</p>
+ <p style="font-size:26px">${stars(x.rating)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">${esc(x.review)||'<span class="sub">No thoughts written yet.</span>'}</p>
+ <div class="actions" style="flex-wrap:wrap"><button class="link" id="medit">Edit rating and thoughts</button>${S.photos[id]?'<button class="link" id="mcrop">Move and crop</button>':''}<button class="link" id="mdel">Delete</button><button class="link" id="mclose">Close</button></div>`;
+ $('#medit').onclick=()=>{d.close();openForm('media',id)};
+ if($('#mcrop'))$('#mcrop').onclick=()=>openCrop(id);
+ $('#mdel').onclick=e=>removeEntry('media',id,e.target);
+ $('#mclose').onclick=()=>d.close();
+ if(!d.open)d.showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x^="media:"]');if(b)showMedia(b.dataset.x.split(':')[1])});
