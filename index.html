@@ -76,7 +76,7 @@ h2{font-size:28px;line-height:1.15}
 .card h3{font-size:21px;overflow-wrap:anywhere}
 .empty{color:var(--muted);padding:12px 0}
 nav{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px max(10px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
-nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav div{max-width:520px;margin:auto;display:grid;grid-template-columns:repeat(6,1fr)}
 nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;color:var(--muted);padding:3px 0}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.2}
 nav button[aria-current="page"]{color:var(--accent);font-weight:500}
@@ -145,6 +145,18 @@ dialog .tickbox input{width:22px;height:22px;flex:none;accent-color:var(--accent
 .masonry h3,.masonry .pin>.sub,.masonry .clip{padding:0 4px}
 .stars{letter-spacing:.08em;color:transparent;background:linear-gradient(90deg,var(--accent) var(--r),var(--line) var(--r));-webkit-background-clip:text;background-clip:text;white-space:nowrap}
 .pick{position:relative;display:inline-block;font-size:44px;line-height:1.2}.pick>div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr)}
+.tracker{display:grid;grid-template-columns:20px repeat(12,minmax(0,1fr));row-gap:2px;margin:0 -8px;text-align:center;align-items:center}
+.tracker>span{font-size:11px;color:var(--muted)}
+.day{display:grid;place-items:center;height:27px;padding:0}.day svg{width:19px;height:19px;fill:transparent;stroke:var(--line);stroke-width:1.4}
+.day.done svg{fill:var(--done);stroke:var(--done)}.day.missed svg{fill:var(--missed);stroke:var(--missed)}
+.day.now{box-shadow:inset 0 0 0 1px var(--ink);border-radius:8px}.day:disabled{opacity:.5;cursor:default}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:6px 0 8px;font-size:14px}.legend span{display:flex;align-items:center;gap:6px}
+.sheetrow{display:block;width:100%;padding:18px 0;border-bottom:1px solid var(--line)}.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));margin-top:8px}
+.choice{border:0;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 4px}.choice legend{font-size:13px;color:var(--muted);margin-bottom:8px}
+.choice label{position:relative;margin:0;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;text-align:center;cursor:pointer}
+dialog .choice input{position:absolute;opacity:0;width:1px;height:1px}
+.choice i,.choice svg{width:30px;height:30px;border-radius:50%}.choice svg{fill:var(--muted);border-radius:0;padding:3px}
+.choice input:checked~i{outline:2px solid var(--ink);outline-offset:3px}.choice input:checked~svg{fill:var(--ink)}.choice input:checked~span{color:var(--ink);font-weight:500}.choice input:focus-visible~span{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -268,11 +280,11 @@ function home(){
   ${ahead.map((x,i)=>{const days=Math.round((new Date(x.date+'T12:00')-new Date(today+'T12:00'))/864e5);return `<div class="card ${S.photos[x.id]?'':'plain'}">${optionalPic(x)}<button data-edit="ahead:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${days===0?'Today':days===1?'Tomorrow':'In '+days+' days'}, ${new Date(x.date+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</span></button>${S.photos[x.id]?'':addPic(x)}</div>`}).join('')||'<p class="empty">Add a date worth waiting for.</p>'}</div></section>`;
 }
 
-const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['vision','My Vision Board','Your year in pictures.'],['closet','My Closet','Outfits you love.'],['boards','My Boards','Ideas in pictures.'],['library','My Library','Movies and books.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
+const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['vision','My Vision Board','Your year in pictures.'],['closet','My Closet','Outfits you love.'],['boards','My Boards','Ideas in pictures.'],['logs','My Logs','Daily trackers.'],['library','My Library','Movies and books.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
 const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-go="home">Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
 function contents(){return masthead('Contents')+`<div class="toc">${SECTIONS.map(([k,t],i)=>`<button data-go="${k}"><i>${i+1}</i><span>${t}</span></button>`).join('')}<button data-go="style"><i></i><span>Appearance</span></button><button data-go="backup"><i></i><span>Backup</span></button></div></section>`}
 function style(){return masthead('Appearance','Your choices apply everywhere and are remembered on this device.')+`<div class="swatches">${Object.entries(P).map(([n,v])=>{const c=v[0].split(' ');return `<button class="sw" data-palette="${n}" aria-pressed="${S.palette===n}"><i style="background:linear-gradient(#${c[4]} 55%,#${c[0]} 55%)"></i>${n}</button>`}).join('')}</div><h2 style="margin:34px 0 14px">Light and dark</h2><div class="seg">${['light','dark','auto'].map(m=>`<button data-mode="${m}" aria-pressed="${S.mode===m}">${m[0].toUpperCase()+m.slice(1)}</button>`).join('')}</div></section>`}
-const I={home:'<path d="M4 21V10a8 8 0 0116 0v11z"/>',planner:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',collections:'<path d="M4 4h7v10H4zM13 4h7v6h-7zM4 16h7v4H4zM13 12h7v8h-7z"/>',contents:'<path d="M4 7h16M4 12h16M4 17h10"/>'};
+const I={logs:'<path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" stroke-width="3.4" stroke-linecap="round"/>',home:'<path d="M4 21V10a8 8 0 0116 0v11z"/>',planner:'<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/>',goals:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',collections:'<path d="M4 4h7v10H4zM13 4h7v6h-7zM4 16h7v4H4zM13 12h7v8h-7z"/>',contents:'<path d="M4 7h16M4 12h16M4 17h10"/>'};
 const noon=d=>new Date(d+'T12:00');
 const shift=(d,n)=>{const x=noon(d);x.setDate(x.getDate()+n);return iso(x)};
 const monday=d=>shift(d,-((noon(d).getDay()+6)%7));
@@ -338,7 +350,7 @@ let current='home';
 function render(anim){
  paint();const r=current;
  $('#app').innerHTML=`<main class="${anim?'page':''}">${r==='home'?home():r==='contents'?contents():r==='style'?style():r==='backup'?backup():r==='planner'?planner():PAGES[r]()}</main>`;
- $('#tabs').innerHTML=[['home','Home'],['planner','Planner'],['goals','Goals'],['collections','Collect'],['contents','Contents']].map(([k,t])=>`<button data-go="${k}" ${r===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${I[k]}</svg>${t}</button>`).join('');
+ $('#tabs').innerHTML=[['home','Home'],['planner','Planner'],['goals','Goals'],['collections','Collect'],['logs','Logs'],['contents','Contents']].map(([k,t])=>`<button data-go="${k}" ${r===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${I[k]}</svg>${t}</button>`).join('');
 }
 function go(k){current=k;try{history.replaceState(null,'','#'+k)}catch(e){}render(true);scrollTo(0,0)}
 addEventListener('hashchange',()=>{current=route();render(true)});
@@ -353,17 +365,18 @@ function openForm(type,id,preset={}){
  if(type==='priority'&&!id&&S.priority.length>=3)return toast('Three is the limit. Finish one first.');
  const item=type==='name'?S:type==='focus'?S.focus[month()]:(type==='achievement'?null:S[type].find(x=>x.id===id));
  const [word,fields]=ALL[type],d=$('#sheet'),single=type==='name'||type==='focus';
- d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0)}[k]??'');if(t==='stars')return starPicker(k,v);if(t==='check')return `<label class="tickbox"><input id="f-${k}" name="${k}" type="checkbox" ${item&&(k==='track'?item.track!==false:item[k])?'checked':''}> ${l}</label>`;return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}${id&&S.photos[id]?'<button type="button" class="link" data-rmpic style="margin-top:18px">Remove photo</button>':''}<div class="actions"><button class="big" type="submit">Save</button>${id&&['inspo','pin','board'].includes(type)?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
+ d.innerHTML=`<form><h2>${id||single?'Edit':'Add'} ${word}</h2>${fields.map(([k,l,t='text',opt,choices])=>{const v=item?.[k]??preset[k]??({time:'09:00',date:type==='ahead'?ago(-7):type==='schedule'&&current==='planner'?sel:ago(0),progress:0,horizon:'Yearly',month:month(),year:new Date().getFullYear(),on:ago(0),color:'Olive',off:'Cream',shape:'Circle'}[k]??'');if(t==='swatch'||t==='shapes')return logChoices(k,v,t);if(t==='folder')return folderPicker(k,v);if(t==='stars')return starPicker(k,v);if(t==='check')return `<label class="tickbox"><input id="f-${k}" name="${k}" type="checkbox" ${item&&(k==='track'?item.track!==false:item[k])?'checked':''}> ${l}</label>`;return `<label for="f-${k}">${l}</label>`+(t==='select'?`<select id="f-${k}" name="${k}">${(choices||AREAS).map(a=>`<option ${a===v?'selected':''}>${a}</option>`).join('')}</select>`:t==='long'?`<textarea id="f-${k}" name="${k}" ${opt?'':'required'} maxlength="4000">${esc(v)}</textarea>`:`<input id="f-${k}" name="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'min="0" step="any" inputmode="decimal"'+(k==='progress'?' max="100"':''):''} ${opt||k==='name'?'':'required'} maxlength="500">`)}).join('')}${id&&downloads&&(type==='schedule'||type==='task'&&item.due)?`<button type="button" class="link" data-cal style="margin-top:18px">Add to Calendar</button><p class="sub">${type==='task'?'Alerts at 9:00 am on the due date.':'Alerts 30 minutes before. Lasts one hour.'} Changes made later don’t sync.</p>`:''}${id&&S.photos[id]?'<button type="button" class="link" data-rmpic style="margin-top:18px">Remove photo</button>':''}<div class="actions"><button class="big" type="submit">Save</button>${id&&['inspo','pin','board'].includes(type)?`<button type="button" class="link" data-arch>${item.archived?'Restore':'Archive'}</button>`:''}${id?'<button type="button" class="link" data-del>Delete</button>':''}<button type="button" class="link" data-cancel>Cancel</button></div></form>`;
  d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));for(const k in v)v[k]=v[k].trim();
   if(fields.some(([k,,,opt])=>!opt&&k!=='name'&&!v[k]))return toast('Please fill in each field.');
   if(type==='health')v.title=v.kind;
+  if(type==='note'){if(v.folder==='__new'){const name=v.newfolder||'';v.folder=folders().find(n=>n.toLowerCase()===name.toLowerCase())||name}delete v.newfolder}
   if(type==='board'&&!item)v.space=ui.space;
   if(type==='goal'){v.track=!!v.track;v.progress=String(Math.min(100,+v.progress||0));v.repeat=!!v.repeat&&v.horizon!=='Custom';
    if(item?.back){if(!v.repeat)delete item.back;else if(v.horizon!==item.horizon)v.back=nextBack(v.horizon)}}
   if(type==='achievement'){S.done.push({id:uid(),...v,from:'achievement'});save();d.close();return render()}
   if(type==='name')S.name=v.name;else if(type==='focus')S.focus[month()]=v;else if(item)Object.assign(item,v);
-  else S[type].push({id:uid(),...v,...(type==='habit'||type==='routine'?{log:[]}:{})});
-  save();d.close();render();if(type==='media')showMedia(item?item.id:S.media.at(-1).id)};
+  else S[type].push({id:uid(),...v,...(type==='habit'||type==='routine'?{log:[]}:{}),...(type==='log'?{days:{}}:{})});
+  save();d.close();render();if(type==='log'&&!item){ui.log=S.log.at(-1).id;render();scrollTo(0,0)}if(type==='media')showMedia(item?item.id:S.media.at(-1).id)};
  const cal=d.querySelector('[data-cal]');
  if(cal)cal.onclick=()=>downloads.save({filename:'almanac-event.ics',data:calendarFile(type,item)}).then(()=>toast('Open the file to add it to Calendar')).catch(err=>toast(err.code==='declined'?'Not saved':'Calendar files can’t be saved in this view'));
  const arch=d.querySelector('[data-arch]');
@@ -374,6 +387,8 @@ function openForm(type,id,preset={}){
  if(track){const show=()=>['#f-progress','label[for=f-progress]'].forEach(q=>d.querySelector(q).hidden=!track.checked);track.onchange=show;show()}
  const rep=d.querySelector('#f-repeat');
  if(rep){const hz=d.querySelector('#f-horizon'),show=()=>rep.parentElement.hidden=hz.value==='Custom';hz.onchange=show;show()}
+ const fold=d.querySelector('#f-folder');
+ if(fold){const extra=d.querySelector('#f-newfolder'),show=()=>{extra.hidden=fold.value!=='__new';extra.required=!extra.hidden};fold.onchange=show;show()}
  const del=d.querySelector('[data-del]');
  if(del)del.onclick=()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent=type==='board'?'Tap again to delete board and pictures':'Tap again to delete';return}S[type]=S[type].filter(x=>x.id!==id);if(type==='board'){S.pin.filter(p=>p.board===id).forEach(p=>delete S.photos[p.id]);S.pin=S.pin.filter(p=>p.board!==id)}delete S.photos[id];save();keepPhotos();d.close();render()};
  d.querySelector('[data-cancel]').onclick=()=>d.close();

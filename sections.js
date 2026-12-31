@@ -1,5 +1,5 @@
 /* The chapters beyond Home and Planner, plus calendar files. */
-const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo','board','pin','media'];
+const MORE=['category','year','health','meal','money','budget','saving','note','trip','inspo','board','pin','media','log'];
 const HORIZONS=['Daily','Weekly','Monthly','Quarterly','Yearly','Custom'];
 const YEARKINDS=['Aspiration','Goal','Person who inspires me','Place to visit','Experience','Intention'];
 const HEALTH=['Workout','Gym visit','Steps','Sleep','Weight'];
@@ -9,6 +9,7 @@ const NOTEKINDS=['Note','Idea','Quote','Aspiration','To buy','To try','Recipe','
 const INSPO=['Quote','Women I admire','Video','Interview','Personal development','Link'];
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
+ log:['log sheet',[['title','Name of this log'],['color','Color','swatch'],['off','Missed color','swatch'],['shape','Shape','shapes']]],
  media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
  board:['board',[['title','Board name']]],
  pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
@@ -20,7 +21,7 @@ const forms=()=>({
  money:['transaction',[['title','Description'],['kind','Type','select',false,['Expense','Income']],['amount','Amount, $','number'],['category','Category','select',false,SPEND],['date','Date','date']]],
  budget:['budget',[['title','Category','select',false,SPEND.filter(x=>x!=='Income')],['amount','Monthly limit, $','number'],['month','Month','month']]],
  saving:['savings goal',[['title','Saving for'],['target','Target, $','number'],['saved','Saved so far, $','number']]],
- note:['to your collection',[['title','Title'],['kind','Kind','select',false,NOTEKINDS],['folder','Collection name','text',true],['body','Write here','long',true]]],
+ note:['to your collection',[['title','Title'],['kind','Kind','select',false,NOTEKINDS],['folder','Collection','folder',true],['body','Write here','long',true]]],
  trip:['destination',[['title','City or place'],['country','Country','text',true],['status','Stage','select',false,['Bucket list','Planning','Booked','Visited']],['start','Travel date','date',true],['budget','Trip budget, $','number',true],['cost','Estimated cost, $','number',true],['activities','Activities and plans','long',true]]],
  inspo:['inspiration',[['title','Title, name or quote','long'],['kind','Kind','select',false,INSPO],['by','Who said or made it','text',true],['url','Link (https)','url',true],['note','Your notes','long',true]]],
  achievement:['achievement',[['title','What did you achieve?'],['on','Date','date']]]
@@ -90,10 +91,13 @@ function moneyPage(){
  title('History')+(t.map(x=>line('money',x,x.title,fmt(x.date)+', '+x.category,(x.kind==='Income'?'+':'')+usd(x.amount))).join('')||none('No transactions this month.'))+'</section>';
 }
 function noteCards(){
- const q=ui.q.toLowerCase(),list=S.note.filter(x=>(ui.nk==='All'||x.kind===ui.nk)&&[x.title,x.body,x.folder,x.kind].join(' ').toLowerCase().includes(q)).reverse();
+ const q=ui.q.toLowerCase(),list=S.note.filter(x=>(ui.nk==='All'||x.kind===ui.nk)&&(!ui.folder||x.folder===ui.folder)&&[x.title,x.body,x.folder,x.kind].join(' ').toLowerCase().includes(q)).reverse();
  return list.length?`<div class="mason">${list.map(x=>`<article class="${S.photos[x.id]?'':'plain'}">${optionalPic(x)}<button data-edit="note:${x.id}" style="width:100%"><h3>${esc(x.title)}</h3><p class="clip">${esc(x.body)}</p><span class="sub">${esc(x.kind)}${x.folder?', '+esc(x.folder):''}</span></button>${S.photos[x.id]?'':addPic(x)}</article>`).join('')}</div>`:none(S.note.length?'Nothing matches.':'Pin your first idea, recipe or wish.');
 }
-function collectionsPage(){return masthead('My Collections')+`<button class="big" data-add="note">New entry</button><label for="q">Search</label><input id="q" class="field" value="${esc(ui.q)}">`+chips('nk',['All',...NOTEKINDS])+`<div id="cards">${noteCards()}</div></section>`}
+function collectionsPage(){
+ const names=folders();if(!names.includes(ui.folder))ui.folder='';
+ const tiles=ui.folder||!names.length?'':title('Your collections')+`<div class="scroll">${names.map(n=>{const c=S.note.filter(x=>x.folder===n).length;return `<button class="plain" style="flex:0 0 140px;scroll-snap-align:start;overflow-wrap:anywhere" data-folder="${esc(n)}"><h3 style="font-size:18px">${esc(n)}</h3><span class="sub">${c} ${c===1?'entry':'entries'}</span></button>`}).join('')}</div>`;
+ return masthead(ui.folder?esc(ui.folder):'My Collections')+(ui.folder?'<button class="link" data-folder="" style="margin-bottom:16px">All collections</button>':'')+`<button class="big" data-add="note" ${ui.folder?`data-preset="${esc(JSON.stringify({folder:ui.folder}))}"`:''}>New entry</button><label for="q">Search</label><input id="q" class="field" value="${esc(ui.q)}">`+chips('nk',['All',...NOTEKINDS])+tiles+`<div id="cards">${noteCards()}</div></section>`}
 function travelPage(){
  return masthead('My Travel')+`<button class="big" data-add="trip">Add a destination</button>`+['Booked','Planning','Bucket list','Visited'].map(s=>{const g=S.trip.filter(x=>x.status===s);return g.length?title(s)+`<div class="scroll">${g.map(x=>`<article class="${S.photos[x.id]?'':'plain'}" style="flex:0 0 150px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere">${optionalPic(x,'aspect-ratio:2/3;border-radius:16px')}<button data-edit="trip:${x.id}" style="width:100%"><h3 style="font-size:17px">${esc(x.title)}${x.country?', '+esc(x.country):''}</h3><span class="sub">${x.start?fmt(x.start,{month:'short',day:'numeric',year:'numeric'}):'Someday'}</span>${x.cost?`<span class="sub">Estimated ${usd(x.cost)}</span>`:''}${x.budget?`<span class="sub">Budget ${usd(x.budget)}</span>`:''}<p class="clip" style="-webkit-line-clamp:2">${esc(x.activities)}</p></button>${S.photos[x.id]?'':addPic(x)}</article>`).join('')}</div>`:''}).join('')+(S.trip.length?'':none('Where would you love to go?'))+'</section>';
 }
@@ -228,3 +232,43 @@ function showMedia(id){
  if(!d.open)d.showModal();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-x^="media:"]');if(b)showMedia(b.dataset.x.split(':')[1])});
+
+/* Logs: one-year tracker sheets */
+const TONES={Olive:'#6f7350',Sage:'#a7ab8f',Charcoal:'#55575c','Warm gray':'#b5ada3',Taupe:'#8a7763',Cream:'#d6c7a6',Plum:'#6a4064',Mauve:'#b49aae',Burgundy:'#7d2b3b',Rose:'#a9607f',Navy:'#34466b',Slate:'#9aa5bb'};
+const SHAPES={Circle:'M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18z',Square:'M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4z',Arch:'M4 21V11a8 8 0 0 1 16 0v10z',Star:'M12 2l2.9 6.4 7 .7-5.2 4.7 1.5 6.9L12 17.2l-6.2 3.5 1.5-6.9L2.1 9.1l7-.7z',Heart:'M12 21C5 16 2 12.5 2 8.5A5 5 0 0 1 12 6a5 5 0 0 1 10 2.5c0 4-3 7.5-10 12.5z',Diamond:'M12 2l8.5 10L12 22 3.5 12z'};
+const shapeIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SHAPES[k]||SHAPES.Circle}"/></svg>`;
+const tone=n=>{const c=TONES[n]||TONES.Olive;return dark()?`color-mix(in srgb,${c} 78%,white)`:c};
+const logStyle=l=>`--done:${tone(l.color)};--missed:${tone(l.off)}`;
+ui.log=null;ui.ly=null;
+const logChoices=(k,v,type)=>`<fieldset class="choice"><legend>${type==='swatch'?(k==='color'?'Color for done':'Color for missed'):'Shape'}</legend>${Object.keys(type==='swatch'?TONES:SHAPES).map(n=>`<label><input type="radio" name="${k}" value="${n}" ${n===v?'checked':''} aria-label="${n}">${type==='swatch'?`<i style="background:${TONES[n]}"></i>`:shapeIcon(n)}<span>${n}</span></label>`).join('')}</fieldset>`;
+const dayClass=(l,d)=>l.days[d]===1?'done':l.days[d]===0?'missed':'';
+function logStreak(l){let n=0,i=l.days[ago(0)]===undefined?1:0;while(l.days[ago(i)]===1){n++;i++}return n}
+function logsPage(){
+ const l=S.log.find(x=>x.id===ui.log);
+ if(!l){ui.log=null;return masthead('My Logs','A year at a glance, one mark a day.')+`<button class="big" data-add="log">New log sheet</button>`+
+  (S.log.map(x=>`<button class="sheetrow" data-x="log:${x.id}" style="${logStyle(x)}"><h3>${esc(x.title)}</h3><span class="sub">${logStreak(x)} day streak</span><span class="strip">${[13,12,11,10,9,8,7,6,5,4,3,2,1,0].map(n=>`<b class="day ${dayClass(x,ago(n))}">${shapeIcon(x.shape)}</b>`).join('')}</span></button>`).join('')||none('Start one for reading, movement, journaling or anything else.'))+'</section>'}
+ const t=ago(0),y=ui.ly||+t.slice(0,4),vals=Object.entries(l.days).filter(([d])=>d.startsWith(y+'-')).map(x=>x[1]);
+ let h=masthead(esc(l.title))+`<div class="head"><button class="link" data-x="logback">All logs</button><button class="link" data-edit="log:${l.id}">Edit sheet</button></div><div style="${logStyle(l)}">
+ <div class="legend"><span><b class="day done">${shapeIcon(l.shape)}</b>${vals.filter(v=>v===1).length} done</span><span><b class="day missed">${shapeIcon(l.shape)}</b>${vals.filter(v=>v===0).length} missed</span><span>${logStreak(l)} day streak</span></div>
+ <p class="sub">Tap once for done, twice for missed, a third time to clear.</p>
+ <div class="head" style="margin:14px 0 6px"><button class="link" data-x="logyear:${y-1}">${y-1}</button><h2>${y}</h2><button class="link" data-x="logyear:${y+1}">${y+1}</button></div>
+ <div class="tracker"><span></span>${[...'JFMAMJJASOND'].map(m=>`<span>${m}</span>`).join('')}`;
+ for(let day=1;day<=31;day++){h+=`<span>${day}</span>`;for(let m=0;m<12;m++){const date=new Date(y,m,day,12);if(date.getMonth()!==m){h+='<i></i>';continue}const d=iso(date);
+  h+=`<button class="day ${dayClass(l,d)} ${d===t?'now':''}" data-cell="${d}" ${d>t?'disabled':''} aria-label="${fmt(d,{month:'long',day:'numeric'})}, ${dayClass(l,d)||'not logged'}">${shapeIcon(l.shape)}</button>`}}
+ return h+'</div></div></section>';
+}
+PAGES.logs=logsPage;
+document.addEventListener('click',e=>{
+ const cell=e.target.closest('[data-cell]');
+ if(cell){const l=S.log.find(x=>x.id===ui.log),d=cell.dataset.cell,v=l.days[d];if(v===undefined)l.days[d]=1;else if(v===1)l.days[d]=0;else delete l.days[d];save();return render()}
+ if(e.target.closest('[data-go="logs"]')){ui.log=null;ui.ly=null;return render()}
+ const b=e.target.closest('[data-x]');if(!b)return;const [act,a]=b.dataset.x.split(':');
+ if(act==='log'){ui.log=a;ui.ly=null}else if(act==='logback')ui.log=null;else if(act==='logyear')ui.ly=+a;else return;
+ render();scrollTo(0,0);
+});
+
+/* Collections: reusable names, each opening its own page */
+ui.folder='';
+const folders=()=>[...new Set(S.note.map(n=>n.folder).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+const folderPicker=(k,v)=>`<label for="f-folder">Collection</label><select id="f-folder" name="${k}"><option value="">None</option>${folders().map(n=>`<option value="${esc(n)}" ${n===v?'selected':''}>${esc(n)}</option>`).join('')}<option value="__new">+ New collection</option></select><input id="f-newfolder" name="newfolder" placeholder="Name your new collection" aria-label="New collection name" maxlength="60" hidden>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-folder]');if(!b)return;ui.folder=b.dataset.folder;ui.q='';ui.nk='All';render();scrollTo(0,0)});
