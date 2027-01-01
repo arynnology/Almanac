@@ -10,7 +10,7 @@ const INSPO=['Quote','Women I admire','Video','Interview','Personal development'
 const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
  log:['log sheet',[['title','Name of this log'],['options','Options','options',true],['shape','Shape','shapes']]],
- media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
+ media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['now','I’m reading this now','check',true],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
  board:['board',[['title','Board name']]],
  pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
  goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['repeat','Repeat this goal','check',true],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
@@ -59,7 +59,7 @@ function yearPage(){
  <label for="vision">Your vision for ${y}</label><textarea id="vision" data-vision="${y}" placeholder="Describe the year you want to live." style="min-height:150px;font:italic 400 21px/1.5 var(--display)">${esc(S.vision[y]||'')}</textarea>`+
  YEARKINDS.map(k=>{const g=S.year.filter(x=>x.kind===k&&+x.year===y);return title({Aspiration:'Aspirations',Goal:'Goals','Person who inspires me':'People who inspire me','Place to visit':'Places to visit',Experience:'Things to experience',Intention:'Intentions'}[k],add('year','Add',{kind:k,year:y}))+(g.length?`<div class="scroll">${g.map((x,i)=>`<div class="card">${frame(x,i,x.title)}<button data-edit="year:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.note)}</span></button></div>`).join('')}</div>`:none('Waiting for you.'))}).join('')+'</section>';
 }
-function water(){const n=S.water[ago(0)]||0;return title('Water today')+`<div class="row"><span class="main"><span class="num" style="width:auto">${n}</span> glasses</span><button class="chip" data-x="water:-1" aria-label="One glass fewer">−</button><button class="chip" data-x="water:1">+ Glass</button></div>`}
+function water(){const n=S.water[ago(0)]||0,oz=+S.oz||16.9,liters=(n*oz*0.0295735).toFixed(1);return title('Water today')+`<div class="row"><span class="main"><span class="num" style="width:auto">${n}</span> ${n===1?'bottle':'bottles'}<span class="sub">${liters} liters total · <button class="link" data-bottle>${oz} oz each</button></span></span><button class="chip" data-x="water:-1" aria-label="One bottle fewer">−</button><button class="chip" data-x="water:1">+ Bottle</button></div>`}
 function best(h){let top=0,run=0,prev='';[...new Set(h.log)].sort().forEach(d=>{run=prev&&shift(prev,1)===d?run+1:1;prev=d;top=Math.max(top,run)});return top}
 function habitsPage(){
  const t=ago(0),days=[6,5,4,3,2,1,0].map(ago),m=month(),dim=new Date(+m.slice(0,4),+m.slice(5),0).getDate();
@@ -76,7 +76,7 @@ function healthPage(){
  const of=k=>all.filter(x=>x.kind===k),avg=k=>{const a=of(k).filter(x=>x.value!=='');return a.length?Math.round(sum(a,'value')/new Set(a.map(x=>x.date)).size*10)/10:'–'};
  const wt=S.health.filter(x=>x.kind==='Weight'&&x.value!=='').sort((a,b)=>a.date.localeCompare(b.date)).slice(-30);
  const glasses=Object.entries(S.water).filter(([d,n])=>d.startsWith(m)&&n>0).map(x=>x[1]);
- return masthead('My Health')+`<button class="big" data-add="health">Log health</button>`+water()+title('Mind and wellness',add('log','New sheet',{area:'health'}))+sheetList('health','Track your mood, stress, symptoms or anything about how you feel.')+title('Monthly summary')+bar+`<div class="stats">${tile(of('Workout').length,'workouts')}${tile(new Set(of('Gym visit').map(x=>x.date)).size,'gym days')}${tile(avg('Steps'),'average steps')}${tile(avg('Sleep'),'average hours slept')}${tile(glasses.length?Math.round(glasses.reduce((a,b)=>a+b,0)/glasses.length*10)/10:'–','glasses a day, when logged')}${tile(wt.length?wt.at(-1).value+' lb':'–','latest weight')}</div>${spark(wt.map(x=>x.value))}`+
+ return masthead('My Health')+`<button class="big" data-add="health">Log health</button>`+water()+title('Mind and wellness',add('log','New sheet',{area:'health'}))+sheetList('health','Track your mood, stress, symptoms or anything about how you feel.')+title('Monthly summary')+bar+`<div class="stats">${tile(of('Workout').length,'workouts')}${tile(new Set(of('Gym visit').map(x=>x.date)).size,'gym days')}${tile(avg('Steps'),'average steps')}${tile(avg('Sleep'),'average hours slept')}${tile(glasses.length?Math.round(glasses.reduce((a,b)=>a+b,0)/glasses.length*10)/10:'–','bottles a day, when logged')}${tile(wt.length?wt.at(-1).value+' lb':'–','latest weight')}</div>${spark(wt.map(x=>x.value))}`+
  title('Log')+(all.map(x=>line('health',x,x.kind,fmt(x.date)+(x.note?', '+x.note:''),x.value===''?'':x.value+' '+UNIT[x.kind])).join('')||none('Nothing logged this month.'))+
  title('Meal plan',add('meal','Plan a meal'))+(S.meal.filter(x=>x.slot!=='Idea'&&x.date>=ago(0)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>line('meal',x,x.title,fmt(x.date)+', '+x.slot)).join('')||none('Plan what you would enjoy eating.'))+
  title('Food ideas',add('meal','Add idea',{slot:'Idea'}))+(S.meal.filter(x=>x.slot==='Idea').map(x=>line('meal',x,x.title,x.note||'')).join('')||none('Save meals you want to try.'))+'</section>';
@@ -137,6 +137,8 @@ document.addEventListener('click',e=>{
   if(g.repeat){done={...done,id:uid(),src:g.id};g.back=nextBack(g.horizon||'Yearly');g.progress='0'}else S.goal=S.goal.filter(x=>x!==g);
   S.done.push(done);save();toast(g.repeat?'Done. Back '+fmt(g.back):'Goal achieved',done.id)}
  else if(act==='forget'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}S.done=S.done.filter(x=>x.id!==a);save()}
+ else if(act==='arrange')ui.arr=a||null;
+ else if(act==='uncover'){delete S.photos[a];if(S.crop)delete S.crop[a];save();keepPhotos()}
  else if(act==='copybudget'){const last=S.budget.map(x=>x.month).filter(x=>x<a).sort().at(-1);S.budget.push(...S.budget.filter(x=>x.month===last).map(x=>({...x,id:uid(),month:a})));save()}
  render();
 });
@@ -149,12 +151,16 @@ document.addEventListener('input',e=>{
 const visionYear=()=>Math.max(2027,new Date().getFullYear()); // 2027 is the first board, so it never resets on 1 Jan 2027
 ui.board={closet:null,boards:null};ui.vy=null;ui.space='boards';
 function pinCard(p){const src=S.photos[p.id];return `<button data-x="pin:${p.id}" data-pin="${p.id}" class="pin">${src?`<div class="frame"><img src="${src}" alt="${esc(p.title||'Saved picture')}" style="${framing(S.crop?.[p.id])}">${p.achieved?'<span class="badge">Achieved</span>':''}</div>`:'<div class="plain">No photo</div>'}${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.note?`<p class="clip">${esc(p.note)}</p>`:''}</button>`}
+const shot=id=>`<img src="${S.photos[id]}" alt="" style="${framing(S.crop?.[id])}">`;
+/* A board shows its own pictures as the cover unless you give it a photo cover */
+const coverPicker=b=>S.photos[b.id]?`<div data-pin="${b.id}" style="max-width:240px;margin-top:6px"><div class="frame bframe">${shot(b.id)}</div></div><p class="sub" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:16px"><label class="addpic" style="margin:0">Change cover<input type="file" accept="image/*" data-photo="${b.id}"></label><button class="link" data-crop="${b.id}">Move and crop</button><button class="link" data-x="uncover:${b.id}">Use pictures instead</button></p>`:`<p style="margin:0 0 14px"><label class="addpic" style="margin:0">Add a photo cover<input type="file" accept="image/*" data-photo="${b.id}"></label></p>`;
 /* Three columns, filled in turn so the newest pictures sit across the top */
 const grid=items=>`<div class="masonry">${[0,1,2].map(c=>`<div>${items.filter((_,i)=>i%3===c).join('')}</div>`).join('')}</div>`;
 function pinBoard(id){
  const all=S.pin.filter(p=>p.board===id).reverse(),now=all.filter(p=>!p.archived),old=all.filter(p=>p.archived);
+ if(ui.arr===id&&now.length>1)return `<button class="big" data-x="arrange:">Done arranging</button><p class="sub" style="margin-top:10px">Hold a picture and drag it. Or tap one, then tap where it should go.</p><div class="sortgrid" data-board="${id}">${now.map(p=>`<div class="tile" data-id="${p.id}" role="button" tabindex="0" aria-label="${esc(p.title||'Picture')}">${S.photos[p.id]?`<img src="${S.photos[p.id]}" alt="" draggable="false" style="${framing(S.crop?.[p.id])}">`:esc(p.title||'No photo')}</div>`).join('')}</div>`;
  return `<label class="big addmany">Add pictures<input type="file" accept="image/*" multiple data-pins="${id}"></label>
- <p class="sub" style="margin:10px 0">${now.length?now.length+(now.length===1?' picture':' pictures')+'. Tap one to read or write its story.':'Choose one or several photos to start.'}</p>`+
+ <p class="sub" style="margin:10px 0">${now.length?now.length+(now.length===1?' picture':' pictures')+'. Tap one to read or write its story.':'Choose one or several photos to start.'} ${now.length>1?`<button class="link" data-x="arrange:${id}">Arrange pictures</button>`:''}</p>`+
  grid(now.map(pinCard))+(old.length?title('Archived pictures')+grid(old.map(pinCard)):'');
 }
 function visionPage(){
@@ -165,11 +171,14 @@ function visionPage(){
 }
 function boardsPage(space,name,intro){
  ui.space=space;const open=S.board.find(b=>b.id===ui.board[space]);
- if(open)return masthead(esc(open.title),open.archived?'Archived board.':'')+`<div class="head"><button class="link" data-x="open:${space}:">All boards</button><button class="link" data-edit="board:${open.id}">Rename or archive</button></div>`+pinBoard(open.id)+'</section>';
+ if(open)return masthead(esc(open.title),open.archived?'Archived board.':'')+`<div class="head"><button class="link" data-x="open:${space}:">All boards</button><button class="link" data-edit="board:${open.id}">Rename or archive</button></div>`+coverPicker(open)+pinBoard(open.id)+'</section>';
  const mine=S.board.filter(b=>b.space===space);
- const cover=b=>{const pins=S.pin.filter(p=>p.board===b.id&&!p.archived),p=pins.filter(p=>S.photos[p.id]).at(-1);return `<button class="pin" data-x="open:${space}:${b.id}">${p?`<div class="frame"><img src="${S.photos[p.id]}" alt="" style="${framing(S.crop?.[p.id])}"></div>`:'<div class="frame"></div>'}<h3>${esc(b.title)}</h3><span class="sub">${pins.length} ${pins.length===1?'picture':'pictures'}</span></button>`};
+ const cover=b=>{const pins=S.pin.filter(p=>p.board===b.id&&!p.archived),shots=pins.filter(p=>S.photos[p.id]).reverse();
+  const inside=S.photos[b.id]?shot(b.id):shots.length>=3?`<span class="collage">${shots.slice(0,3).map(p=>`<span>${shot(p.id)}</span>`).join('')}</span>`:shots.length?shot(shots[0].id):'';
+  return `<button class="bcover" data-x="open:${space}:${b.id}"><div class="frame">${inside}</div><h3>${esc(b.title)}</h3><span class="sub">${pins.length} ${pins.length===1?'picture':'pictures'}</span></button>`};
+ const covers=list=>`<div class="boards">${list.map(cover).join('')}</div>`;
  const live=mine.filter(b=>!b.archived),old=mine.filter(b=>b.archived);
- return masthead(name,intro)+`<button class="big" data-add="board">New board</button><div style="margin-top:20px">${live.length?grid(live.map(cover)):none(space==='closet'?'Make a board for a mood, a season or an occasion.':'Make your first board.')}</div>`+(old.length?title('Archived boards')+grid(old.map(cover)):'')+'</section>';
+ return masthead(name,intro)+`<button class="big" data-add="board">New board</button><div style="margin-top:20px">${live.length?covers(live):none(space==='closet'?'Make a board for a mood, a season or an occasion.':'Make your first board.')}</div>`+(old.length?title('Archived boards')+covers(old):'')+'</section>';
 }
 Object.assign(PAGES,{vision:visionPage,closet:()=>boardsPage('closet','My Closet','Outfits and the aesthetic you are growing into.'),boards:()=>boardsPage('boards','My Boards','Ideas and pictures that inspire you.')});
 
@@ -189,7 +198,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-x]');if(!b)return;const [act,a,c]=b.dataset.x.split(':');
  if(act==='pin')showPin(a);
  else if(act==='vy'){ui.vy=+a;render();scrollTo(0,0)}
- else if(act==='open'){ui.board[a]=c||null;render();scrollTo(0,0)}
+ else if(act==='open'){ui.board[a]=c||null;ui.arr=null;render();scrollTo(0,0)}
 });
 function shrink(file){return new Promise((ok,no)=>{const url=URL.createObjectURL(file),img=new Image();
  img.onload=()=>{const k=Math.min(1,900/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*k;c.height=img.height*k;c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c.toDataURL('image/jpeg',.72))};
@@ -206,16 +215,16 @@ document.addEventListener('change',async e=>{
 /* Library: films and books, with half-star ratings */
 ui.lk='All';
 const stars=r=>+r?`<span class="stars" style="--r:${+r*20}%" role="img" aria-label="${+r} out of 5 stars">★★★★★</span>`:'';
-const starPicker=(k,v)=>`<label>Your rating</label><div class="pick"><span class="stars" style="--r:${(+v||0)*20}%" aria-hidden="true">★★★★★</span><div>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-star="${n/2}" aria-label="${n/2} stars"></button>`).join('')}</div></div><input type="hidden" id="f-${k}" name="${k}" value="${esc(v)}"><p class="sub"><span id="starword">${+v?+v+' out of 5':'Tap the left or right half of a star'}</span> <button type="button" class="link" data-star="">Clear</button></p>`;
+const starPicker=(k,v)=>`<div id="ratebox"><label>Your rating</label><div class="pick"><span class="stars" style="--r:${(+v||0)*20}%" aria-hidden="true">★★★★★</span><div>${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button type="button" data-star="${n/2}" aria-label="${n/2} stars"></button>`).join('')}</div></div><input type="hidden" id="f-${k}" name="${k}" value="${esc(v)}"><p class="sub"><span id="starword">${+v?+v+' out of 5':'Tap the left or right half of a star'}</span> <button type="button" class="link" data-star="">Clear</button></p></div>`;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-star]');if(!b)return;const v=b.dataset.star;
  $('#f-rating').value=v;$('#sheet .pick .stars').style.setProperty('--r',(+v||0)*20+'%');$('#starword').textContent=v?v+' out of 5':'No rating'});
 /* Two taps to delete, from a picture or library screen */
 function removeEntry(list,id,button){if(!button.dataset.sure){button.dataset.sure=1;button.textContent='Tap again to delete';return}
  S[list]=S[list].filter(x=>x.id!==id);delete S.photos[id];if(S.crop)delete S.crop[id];save();keepPhotos();$('#sheet').close();render();toast('Deleted')}
 function libraryPage(){
- const list=S.media.filter(x=>ui.lk==='All'||x.kind+'s'===ui.lk).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+ const list=S.media.filter(x=>ui.lk==='All'||x.kind+'s'===ui.lk).sort((a,b)=>!!b.now-!!a.now||(b.date||'').localeCompare(a.date||''));
  const year=String(new Date().getFullYear()),count=k=>S.media.filter(x=>x.kind===k&&(x.date||'').startsWith(year)).length;
- const card=x=>`<button class="pin" data-x="media:${x.id}" data-pin="${x.id}">${S.photos[x.id]?`<div class="frame"><img src="${S.photos[x.id]}" alt="" style="${framing(S.crop?.[x.id])}"></div>`:`<div class="plain" style="aspect-ratio:auto"><h3>${esc(x.title)}</h3></div>`}${S.photos[x.id]?`<h3>${esc(x.title)}</h3>`:''}<span class="sub">${esc(x.by)}</span><span class="sub">${stars(x.rating)}</span></button>`;
+ const card=x=>`<button class="pin" data-x="media:${x.id}" data-pin="${x.id}">${S.photos[x.id]?`<div class="frame"><img src="${S.photos[x.id]}" alt="" style="${framing(S.crop?.[x.id])}"></div>`:`<div class="plain" style="aspect-ratio:auto"><h3>${esc(x.title)}</h3></div>`}${S.photos[x.id]?`<h3>${esc(x.title)}</h3>`:''}<span class="sub">${esc(x.by)}</span><span class="sub">${x.now?'Reading now':stars(x.rating)}</span></button>`;
  return masthead('My Library','What you have watched and read.')+`<div class="stats">${tile(count('Movie'),'movies in '+year)}${tile(count('Book'),'books in '+year)}</div><button class="big" data-add="media">Log a movie or book</button>`+chips('lk',['All','Movies','Books'])+
  `<div style="margin-top:18px">${list.length?grid(list.map(card)):none('Log the last thing you loved.')}</div></section>`;
 }
@@ -223,9 +232,10 @@ PAGES.library=libraryPage;
 function showMedia(id){
  const x=S.media.find(m=>m.id===id),d=$('#sheet');if(!x)return d.close();
  d.innerHTML=`${S.photos[id]?`<img src="${S.photos[id]}" alt="" style="display:block;margin:auto;max-height:45vh;border-radius:14px">`:`<label class="addpic">Add ${x.kind==='Book'?'cover':'poster'}<input type="file" accept="image/*" data-photo="${id}"></label>`}
- <h2 style="margin-top:14px;overflow-wrap:anywhere">${esc(x.title)}</h2><p class="sub">${[x.kind,esc(x.by),x.date?fmt(x.date,{month:'long',day:'numeric',year:'numeric'}):''].filter(Boolean).join(', ')}</p>
+ <h2 style="margin-top:14px;overflow-wrap:anywhere">${esc(x.title)}</h2><p class="sub">${[x.kind,esc(x.by),x.now?'reading now':x.date?fmt(x.date,{month:'long',day:'numeric',year:'numeric'}):''].filter(Boolean).join(', ')}</p>
  <p style="font-size:26px">${stars(x.rating)}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px">${esc(x.review)||'<span class="sub">No thoughts written yet.</span>'}</p>
- <div class="actions" style="flex-wrap:wrap"><button class="link" id="medit">Edit rating and thoughts</button>${S.photos[id]?'<button class="link" id="mcrop">Move and crop</button>':''}<button class="link" id="mdel">Delete</button><button class="link" id="mclose">Close</button></div>`;
+ <div class="actions" style="flex-wrap:wrap">${x.now?'<button class="link" id="mfinish">Finished — rate it</button>':''}<button class="link" id="medit">${x.now?'Edit':'Edit rating and thoughts'}</button>${S.photos[id]?'<button class="link" id="mcrop">Move and crop</button>':''}<button class="link" id="mdel">Delete</button><button class="link" id="mclose">Close</button></div>`;
+ if($('#mfinish'))$('#mfinish').onclick=()=>finishBook(id);
  $('#medit').onclick=()=>{d.close();openForm('media',id)};
  if($('#mcrop'))$('#mcrop').onclick=()=>openCrop(id);
  $('#mdel').onclick=e=>removeEntry('media',id,e.target);
@@ -298,7 +308,7 @@ document.addEventListener('click',e=>{
  if(pick){const [id,d,opt]=pick.dataset.mark.split(':'),l=S.log.find(x=>x.id===id);const ids=idsOf(l,d),next=!opt?[]:ids.includes(opt)?ids.filter(x=>x!==opt):[...ids,opt];if(next.length)l.days[d]=next;else delete l.days[d];save();
   const inSheet=pick.closest('#sheet');render();if(inSheet){if(opt)openDay(l,d);else $('#sheet').close()}return}
  if(e.target.closest('[data-shut]'))return $('#sheet').close();
- if(e.target.closest('[data-go]')){ui.log=null;ui.ly=null;return render()}
+ if(e.target.closest('[data-go]')){ui.arr=null;ui.log=null;ui.ly=null;return render()}
  const b=e.target.closest('[data-x]');if(!b)return;const [act,a]=b.dataset.x.split(':');
  if(act==='log'){ui.log=a;ui.ly=null}else if(act==='logback')ui.log=null;else if(act==='logyear')ui.ly=+a;else return;
  render();scrollTo(0,0);
@@ -311,8 +321,8 @@ const folderPicker=(k,v)=>`<label for="f-folder">Collection</label><select id="f
 document.addEventListener('click',e=>{const b=e.target.closest('[data-folder]');if(!b)return;ui.folder=b.dataset.folder;ui.q='';ui.nk='All';render();scrollTo(0,0)});
 
 /* Home blocks: the originals plus a brief view of any section. Hiding one never deletes anything. */
-const HOME_DEFAULT=['cover','quote','focus','priority','due','schedule','habit','goal','ahead'];
-const HOME_NAMES={cover:'Cover and greeting',quote:'Daily quote',focus:'Monthly focus',priority:'Top three',due:'Due soon',schedule:'Today’s schedule',habit:'Daily rituals',goal:'Goals in progress',ahead:'Looking forward to',
+const HOME_DEFAULT=['cover','quote','focus','priority','due','schedule','routine','habit','now','goal','ahead'];
+const HOME_NAMES={cover:'Cover and greeting',quote:'Daily quote',focus:'Monthly focus',priority:'Top three',due:'Due soon',schedule:'Today’s schedule',habit:'Daily rituals',routine:'Routines',now:'Current consumptions',goal:'Goals in progress',ahead:'Looking forward to',
  logs:'Quick log',vision:'Vision board',closet:'Closet',boards:'Boards',library:'Library',year:'Year vision',health:'Water and health',money:'Money this month',collections:'Collections',travel:'Travel',inspiration:'Women I admire',accomplishments:'Accomplishments'};
 const homeKeys=()=>(Array.isArray(S.home)?S.home:HOME_DEFAULT).filter(k=>Object.hasOwn(HOME_NAMES,k));
 const peek=(key,go,body)=>`<section class="pad"><div class="head"><h2>${HOME_NAMES[key]}</h2><button class="link" data-go="${go}">Open</button></div>${body}</section>`;
@@ -321,11 +331,12 @@ function extraParts(){
  const pics=(list,empty)=>list.length?grid(list.slice(-6).reverse().map(pinCard)):none(empty);
  const words2=(list,empty)=>list.length?list.map(([a,b])=>`<div class="row"><span class="main">${esc(a)}<span class="sub">${esc(b)}</span></span></div>`).join(''):none(empty);
  return {
-  logs:()=>peek('logs','logs',S.log.map(l=>`<p style="font:400 18px var(--display)">${esc(l.title)}</p>${pickButtons(l,ago(0))}`).join('')||none('Make a log sheet and you can mark it from here.')),
+  logs:()=>peek('logs','logs',S.log.length?`<div class="qlog">${S.log.map(l=>{const o=picksOf(l,ago(0));return `<button data-quick="${l.id}" aria-label="${esc(l.title)}, today: ${o.length?esc(words(o)):'not logged'}"><b class="day ${o.length===1?'on':''}" ${cellStyle(o)}>${glyph(l,o)}</b><span>${esc(l.title)}</span></button>`}).join('')}</div>`:none('Make a log sheet and you can mark it from here.')),
+  routine:routineBlock,now:nowBlock,
   vision:()=>peek('vision','vision',pics(S.pin.filter(p=>p.board==='v'+visionYear()&&!p.archived&&S.photos[p.id]),'Add pictures to your vision board.')),
   closet:()=>peek('closet','closet',pics(pinned('closet'),'Add outfits to a board in your closet.')),
   boards:()=>peek('boards','boards',pics(pinned('boards'),'Add pictures to a board.')),
-  library:()=>peek('library','library',words2(S.media.slice(-3).reverse().map(x=>[x.title,[x.kind,x.by,+x.rating?x.rating+' stars':''].filter(Boolean).join(', ')]),'Log a movie or book.')),
+  library:()=>peek('library','library',words2(S.media.slice(-3).reverse().map(x=>[x.title,[x.kind,x.by,x.now?'reading now':+x.rating?x.rating+' stars':''].filter(Boolean).join(', ')]),'Log a movie or book.')),
   year:()=>peek('year','year',S.vision[visionYear()]?`<p style="font:italic 400 20px/1.5 var(--display);white-space:pre-wrap;overflow-wrap:anywhere">${esc(S.vision[visionYear()])}</p>`:none('Write your vision in My Year.')),
   health:()=>peek('health','health',water().replace(/^<div class="head"[\s\S]*?<\/h2><\/div>/,'')+'<button class="link" data-add="health" style="margin-top:12px">Log health</button>'),
   money:()=>{const t=S.money.filter(x=>x.date.startsWith(month())),inc=sum(t.filter(x=>x.kind==='Income'),'amount'),out=sum(t.filter(x=>x.kind==='Expense'),'amount');return peek('money','money',`<div class="stats">${tile(usd(out),'spent')}${tile(usd(inc-out),'left over')}</div><button class="link" data-add="money">Add income or expense</button>`)},
@@ -342,3 +353,161 @@ PAGES.customize=()=>{const on=homeKeys(),off=Object.keys(HOME_NAMES).filter(k=>!
 document.addEventListener('click',e=>{const b=e.target.closest('[data-hb]');if(!b)return;const [act,k]=b.dataset.hb.split(':'),on=homeKeys(),i=on.indexOf(k);
  if(act==='on')on.push(k);else if(act==='off')on.splice(i,1);else{const n=i+(act==='up'?-1:1);if(n<0||n>=on.length)return;[on[i],on[n]]=[on[n],on[i]]}
  S.home=on;save();render()});
+
+/* Home extras: folding blocks, routines, quick log, reading and listening */
+function foldable(k,html){
+ if(k==='cover'||k==='quote'||!html)return html;
+ const shut=!!S.folded[k],attrs=`class="fold" data-fold="${k}" aria-expanded="${!shut}"`;
+ const inner=k==='focus'?html.replace('<div class="focus pad">',`<div class="focus pad"><button ${attrs} aria-label="Show or hide monthly focus"><i></i></button>`)
+  :html.replace(/<h2>([^<]*)<\/h2>/,(m,name)=>`<h2><button ${attrs}>${name}<i></i></button></h2>`);
+ return `<div class="hb${shut?' folded':''}">${inner}</div>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fold]');if(!b)return;const k=b.dataset.fold,shut=!S.folded[k];
+ if(shut)S.folded[k]=true;else delete S.folded[k];save();b.setAttribute('aria-expanded',!shut);b.closest('.hb').classList.toggle('folded',shut)});
+
+function routineBlock(){
+ const t=ago(0),groups=['Morning','Evening'].map(w=>[w,S.routine.filter(x=>x.when===w)]).filter(g=>g[1].length);
+ return `<section class="pad">${head('Routines','routine','Add step')}`+(groups.map(([w,g])=>`<p class="small" style="margin-top:12px">${w} · ${g.filter(x=>x.log.includes(t)).length} of ${g.length}</p>`+
+  g.map(x=>`<button class="rt" data-routine="${x.id}" aria-pressed="${x.log.includes(t)}"><i>${tick}</i><span>${esc(x.title)}</span></button>`).join('')).join('')||'<p class="empty">Add the steps of your morning or evening.</p>')+'</section>';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(b){const l=S.log.find(x=>x.id===b.dataset.quick);if(l)openDay(l,ago(0))}});
+
+/* Bottle size, used for the liters total */
+document.addEventListener('click',e=>{if(!e.target.closest('[data-bottle]'))return;const d=$('#sheet');
+ d.innerHTML=`<form><h2>Your water bottle</h2><label for="f-oz">Size in fluid ounces</label><input id="f-oz" type="number" min="1" max="200" step="any" inputmode="decimal" value="${+S.oz||16.9}" required><div class="actions"><button class="big" type="submit">Save</button><button type="button" class="link" data-shut>Cancel</button></div></form>`;
+ d.querySelector('form').onsubmit=ev=>{ev.preventDefault();S.oz=+$('#f-oz').value||16.9;save();d.close();render()};d.showModal()});
+
+/* Reading: the same entries as My Library */
+function readingFields(d){
+ const now=d.querySelector('#f-now'),kind=d.querySelector('#f-kind');
+ const show=()=>{now.parentElement.hidden=kind.value!=='Book';const on=kind.value==='Book'&&now.checked;['#ratebox','#f-date','label[for=f-date]'].forEach(q=>d.querySelector(q).hidden=on)};
+ now.onchange=kind.onchange=show;show();
+}
+function finishBook(id){
+ const x=S.media.find(m=>m.id===id),d=$('#sheet');if(!x)return;
+ d.innerHTML=`<form><h2 style="overflow-wrap:anywhere">Finished ${esc(x.title)}</h2><p class="sub">${esc(x.by)}</p>${starPicker('rating',x.rating||'')}<label for="f-review">Your thoughts (optional)</label><textarea id="f-review" name="review" maxlength="4000">${esc(x.review)}</textarea><div class="actions"><button class="big" type="submit">Save to library</button><button type="button" class="link" data-shut>Not yet</button></div></form>`;
+ d.querySelector('form').onsubmit=e=>{e.preventDefault();x.now=false;x.rating=$('#f-rating').value;x.review=$('#f-review').value.trim();x.date=ago(0);save();d.close();render();toast('Added to your library')};
+ if(!d.open)d.showModal();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-finish]');if(b)finishBook(b.dataset.finish)});
+
+ui.ri=0;
+function readingColumn(){
+ const books=S.media.filter(x=>x.now).reverse(),b=books[ui.ri%(books.length||1)],label='<span class="small">Reading</span>';
+ if(!b)return label+`<div class="art"><button class="frame" data-add="media" data-preset="${esc(JSON.stringify({kind:'Book',now:true}))}">+ Add your book</button></div><span class="sub">Title, author and cover.</span>`;
+ return label+`<div class="art" data-pin="${b.id}">${S.photos[b.id]?`<button class="frame" data-x="media:${b.id}" aria-label="Open ${esc(b.title)}">${shot(b.id)}</button>`:`<label class="frame">+ Add cover<input type="file" accept="image/*" data-photo="${b.id}"></label>`}</div>
+ <button data-edit="media:${b.id}"><h3>${esc(b.title)}</h3><span class="sub">${esc(b.by||'Add the author')}</span></button><button class="chip" data-finish="${b.id}">Finished — rate it</button>${books.length>1?`<button class="link" data-nextbook>Next book (${ui.ri%books.length+1} of ${books.length})</button>`:''}`;
+}
+const nowBlock=()=>{setTimeout(refreshListening);return `<section class="pad"><div class="head"><h2>Current consumptions</h2></div><div class="duo"><div>${readingColumn()}</div><div id="listen">${listeningColumn()}</div></div></section>`};
+document.addEventListener('click',e=>{if(e.target.closest('[data-nextbook]')){ui.ri++;render()}});
+
+/* Listening: Spotify sign-in (PKCE, no secret) in the installed app, or type it in.
+   Sign-in details stay under their own key, so they are never part of a backup. */
+const SPOT='almanac-spotify';
+const spot=()=>{try{return JSON.parse(localStorage.getItem(SPOT))||{}}catch(e){return {}}};
+const spotSave=v=>{try{localStorage.setItem(SPOT,JSON.stringify(v))}catch(e){}};
+const spotBack=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+let spotAt=0,spotBusy=false,spotNote='';
+function listeningColumn(){
+ const s=spot(),label='<span class="small">Listening</span>',note=`<div class="frame" style="cursor:default;font:italic 400 44px var(--display)" aria-hidden="true">♪</div>`;
+ if(s.refresh){const t=s.track,link=t&&/^https:\/\/open\.spotify\.com\//.test(t.url);
+  return label+`<div class="art">${t?.art?`<div class="frame square" style="cursor:default"><img src="${esc(t.art)}" alt=""></div>`:note}</div>`+
+  (t?`<div><h3>${esc(t.title)}</h3><span class="sub">${esc(t.by)}</span><span class="sub">${t.playing?'Playing now':'Last played'} on Spotify</span></div>${link?`<a class="link" href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">Open in Spotify</a>`:''}`:'<span class="sub">Nothing playing right now.</span>')+
+  (spotNote?`<span class="sub">${esc(spotNote)}</span>`:'')+`<span style="display:flex;gap:14px"><button class="link" data-spot="refresh">Refresh</button><button class="link" data-spot="off">Disconnect</button></span>`}
+ const m=S.listen;
+ return label+`<div class="art">${m?note:`<button class="frame" data-spot="setup">Connect Spotify</button>`}</div>`+
+ (m?`<button data-spot="write"><h3>${esc(m.title)}</h3><span class="sub">${esc(m.by)}</span></button><button class="link" data-spot="write">Change</button><button class="link" data-spot="setup">Connect Spotify</button>`:'<button class="link" data-spot="write">Or write it in</button>');
+}
+const paintListening=()=>{const el=document.querySelector('#listen');if(el)el.innerHTML=listeningColumn()};
+async function spotToken(fields){
+ const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(fields)});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error_description||'Sign-in failed'),{code:j.error});return j;
+}
+async function refreshListening(force){
+ let s=spot();if(!s.refresh||spotBusy||!force&&Date.now()-spotAt<20000)return;
+ spotBusy=true;spotAt=Date.now();spotNote='';
+ try{
+  if(!s.access||Date.now()>s.exp-60000){const j=await spotToken({grant_type:'refresh_token',refresh_token:s.refresh,client_id:s.id});s={...s,access:j.access_token,refresh:j.refresh_token||s.refresh,exp:Date.now()+j.expires_in*1000};spotSave(s)}
+  const r=await fetch('https://api.spotify.com/v1/me/player/currently-playing?additional_types=episode',{headers:{Authorization:'Bearer '+s.access},cache:'no-store'});
+  if(r.status===204){if(s.track)s.track.playing=false}
+  else if(r.ok){const j=await r.json(),i=j.item;if(i){const img=(i.album?.images||i.images||[]);s.track={title:i.name,by:i.artists?i.artists.map(a=>a.name).join(', '):i.show?.name||'',art:(img[1]||img[0])?.url||'',url:i.external_urls?.spotify||'',playing:!!j.is_playing}}}
+  else if(r.status===401){s.exp=0;spotAt=0}
+  else spotNote=r.status===403?'Spotify said no. Check that your account is Premium.':'Spotify is busy. Try again soon.';
+  if(spot().refresh)spotSave(s);
+ }catch(e){if(e.code==='invalid_grant'){spotSave({id:s.id});toast('Spotify signed you out. Connect again.')}else spotNote='Couldn’t reach Spotify.'}
+ spotBusy=false;paintListening();
+}
+async function spotConnect(id){
+ const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+ const random=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>chars[x%chars.length]).join('');
+ const verifier=random(64),state=random(16),hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+ const challenge=btoa(String.fromCharCode(...new Uint8Array(hash))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ spotSave({id,verifier,state});
+ location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:id,response_type:'code',redirect_uri:spotBack(),scope:'user-read-currently-playing',code_challenge_method:'S256',code_challenge:challenge,state}));
+}
+addEventListener('load',async()=>{
+ const q=new URLSearchParams(location.search),code=q.get('code'),error=q.get('error'),s=spot();
+ if(!q.get('state')||!code&&!error)return;
+ history.replaceState(null,'',location.pathname+location.hash);
+ if(error)return toast('Spotify wasn’t connected.');
+ if(!s.verifier||q.get('state')!==s.state)return toast('Sign-in didn’t carry over. Try Connect from the app again.');
+ try{const j=await spotToken({grant_type:'authorization_code',code,redirect_uri:spotBack(),client_id:s.id,code_verifier:s.verifier});
+  spotSave({id:s.id,access:j.access_token,refresh:j.refresh_token,exp:Date.now()+j.expires_in*1000});toast('Spotify connected');render();refreshListening(true)}
+ catch(e){toast('Spotify sign-in didn’t work. Check your Client ID.')}
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-spot]');if(!b)return;const act=b.dataset.spot,d=$('#sheet');
+ if(act==='refresh')return void refreshListening(true);
+ if(act==='off'){spotSave({id:spot().id});render();return toast('Spotify disconnected')}
+ if(act==='write'){
+  d.innerHTML=`<form><h2>Listening to</h2><label for="f-song">Song, album or podcast</label><input id="f-song" value="${esc(S.listen?.title)}" maxlength="200"><label for="f-artist">Artist</label><input id="f-artist" value="${esc(S.listen?.by)}" maxlength="200"><div class="actions"><button class="big" type="submit">Save</button><button type="button" class="link" data-shut>Cancel</button></div></form>`;
+  d.querySelector('form').onsubmit=ev=>{ev.preventDefault();const title=$('#f-song').value.trim();if(title)S.listen={title,by:$('#f-artist').value.trim()};else delete S.listen;save();d.close();render()};return d.showModal()}
+ if(window.claude)return toast('Spotify connects in your Home Screen app, not in this preview.');
+ d.innerHTML=`<form><h2>Connect Spotify</h2><p class="sub">Spotify needs you to have Premium for this. You only set it up once.</p>
+ <p style="margin-top:12px;font-size:15px">1. Open <a class="link" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener noreferrer">developer.spotify.com/dashboard</a>, log in and choose Create app.<br>2. Give it any name. Under Redirect URIs, add exactly:</p>
+ <p class="plain" style="margin:8px 0;padding:10px;font-size:14px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all">${esc(spotBack())}</p>
+ <p style="font-size:15px">3. Tick Web API and save.<br>4. Copy the app’s Client ID (not the secret) and paste it here.</p>
+ <label for="f-client">Client ID</label><input id="f-client" value="${esc(spot().id)}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" required>
+ <div class="actions"><button class="big" type="submit">Connect</button><button type="button" class="link" data-shut>Cancel</button></div></form>`;
+ d.querySelector('form').onsubmit=ev=>{ev.preventDefault();const id=$('#f-client').value.trim();if(!/^[A-Za-z0-9]{20,64}$/.test(id))return toast('That doesn’t look like a Client ID.');spotConnect(id).catch(()=>toast('Couldn’t start sign-in here.'))};
+ d.showModal();
+});
+const listenTick=()=>{if(!document.hidden&&document.querySelector('#listen'))refreshListening()};
+setInterval(listenTick,30000);document.addEventListener('visibilitychange',listenTick);
+
+/* Rearranging a board: hold and drag, or tap a picture and then its new spot */
+let drag=null,press=null,picked=null,lastTouch=0,noClick=false;
+const tileAt=e=>e.target.closest?.('.sortgrid .tile');
+function saveOrder(grid){
+ const board=grid.dataset.board,slots=[];S.pin.forEach((p,i)=>{if(p.board===board&&!p.archived)slots.push(i)});
+ const items=[...grid.children].map(t=>S.pin.find(p=>p.id===t.dataset.id)).reverse();
+ if(items.length!==slots.length||items.some(x=>!x))return;
+ slots.forEach((i,n)=>S.pin[i]=items[n]);save();
+}
+function place(tile,over){const list=[...over.parentElement.children];over.parentElement.insertBefore(tile,list.indexOf(tile)<list.indexOf(over)?over.nextSibling:over)}
+function lift(tile,x,y){
+ const r=tile.getBoundingClientRect(),ghost=tile.cloneNode(true);ghost.classList.add('ghost');ghost.classList.remove('picked');
+ Object.assign(ghost.style,{width:r.width+'px',height:r.height+'px',left:r.left+'px',top:r.top+'px'});
+ document.body.append(ghost);tile.classList.add('lifted');picked?.classList.remove('picked');picked=null;
+ drag={tile,ghost,grid:tile.parentElement,dx:x-r.left,dy:y-r.top,x,y};
+ drag.timer=setInterval(()=>{const step=drag.y<90?-9:drag.y>innerHeight-150?9:0;if(step){scrollBy(0,step);hover()}},16);
+}
+function hover(){const over=document.elementFromPoint(drag.x,drag.y)?.closest('.sortgrid .tile');if(over&&over!==drag.tile&&over.parentElement===drag.grid)place(drag.tile,over)}
+function carry(x,y){drag.x=x;drag.y=y;drag.ghost.style.left=x-drag.dx+'px';drag.ghost.style.top=y-drag.dy+'px';hover()}
+function drop(){clearInterval(drag.timer);drag.ghost.remove();drag.tile.classList.remove('lifted');saveOrder(drag.grid);drag=null}
+const forget=()=>{clearTimeout(press?.timer);press=null};
+document.addEventListener('touchstart',e=>{lastTouch=Date.now();const t=tileAt(e);if(!t||e.touches.length>1)return;const {clientX:x,clientY:y}=e.touches[0];
+ forget();press={x,y,timer:setTimeout(()=>{press=null;lift(t,x,y)},220)}},{passive:true});
+document.addEventListener('touchmove',e=>{const {clientX:x,clientY:y}=e.touches[0];if(drag){e.preventDefault();carry(x,y)}else if(press&&Math.hypot(x-press.x,y-press.y)>8)forget()},{passive:false});
+const release=e=>{lastTouch=Date.now();forget();if(drag){if(e.cancelable)e.preventDefault();drop()}};
+document.addEventListener('touchend',release,{passive:false});document.addEventListener('touchcancel',release);
+document.addEventListener('mousedown',e=>{const t=tileAt(e);if(t&&Date.now()-lastTouch>800){e.preventDefault();press={x:e.clientX,y:e.clientY,tile:t}}});
+document.addEventListener('mousemove',e=>{if(press?.tile&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>6){lift(press.tile,press.x,press.y);press=null}if(drag&&Date.now()-lastTouch>800)carry(e.clientX,e.clientY)});
+document.addEventListener('mouseup',()=>{if(press?.tile)press=null;if(drag&&Date.now()-lastTouch>800){drop();noClick=true;setTimeout(()=>noClick=false)}});
+document.addEventListener('contextmenu',e=>{if(tileAt(e))e.preventDefault()});
+function choose(t){
+ if(!picked?.isConnected){picked=t;t.classList.add('picked');return}
+ picked.classList.remove('picked');if(picked!==t){place(picked,t);saveOrder(t.parentElement)}picked=null;
+}
+document.addEventListener('click',e=>{const t=tileAt(e);if(t&&!noClick)choose(t)});
+document.addEventListener('keydown',e=>{const t=tileAt(e);if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(t)}});
