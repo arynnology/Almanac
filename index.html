@@ -181,11 +181,14 @@ h2 .fold{display:inline-flex;align-items:center;gap:10px;font:inherit}
 .qlog span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.qlog .day{flex:none;width:18px;height:18px}.qlog .day svg{width:16px;height:16px}.qlog .day:not(.on) svg:not(.multi){stroke:var(--muted)}
 .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.duo>div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;overflow-wrap:anywhere}
 .duo>div+div{border-left:1px solid var(--line);padding-left:18px;margin-left:-1px}
-.duo .art{width:100%;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:flex-end}
+.duo .art{width:100%;aspect-ratio:2/3;display:flex;flex-direction:column;justify-content:flex-start}
 .duo .frame{display:grid;place-items:center;width:100%;aspect-ratio:2/3;margin:0;border-radius:10px;text-align:center;color:var(--accent);font-size:14px;cursor:pointer}
-.duo .frame.square{aspect-ratio:1}.duo .frame input{position:absolute;opacity:0;width:1px;height:1px}
+.duo .frame.square{aspect-ratio:1}#listen .art{aspect-ratio:auto}#listen .frame{aspect-ratio:1}.duo .frame input{position:absolute;opacity:0;width:1px;height:1px}
 .duo h3{font-size:16px;line-height:1.25}.duo .chip{font-size:13px;padding:5px 12px}.duo .link{font-size:13px}
 /* Board covers and rearranging */
+.row-boards>.bcover{flex:0 0 42%;scroll-snap-align:start}.row-boards .frame{margin-bottom:4px}.row-boards h3{font-size:15px}
+.pickgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.pickgrid button{position:relative;aspect-ratio:1;overflow:hidden;border-radius:10px}.pickgrid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+button.bframe{display:block;width:100%}
 .boards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px;margin:0 -8px}
 .bcover{display:block;width:100%;min-width:0;overflow-wrap:anywhere}.bcover .frame,.bframe{aspect-ratio:3/2;border-radius:14px;margin-bottom:6px}.bcover h3{font-size:17px}
 .collage{position:absolute;inset:0;display:grid;grid-template-columns:2fr 1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:2px;background:var(--bg)}
@@ -195,6 +198,15 @@ h2 .fold{display:inline-flex;align-items:center;gap:10px;font:inherit}
 .tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-touch-callout:none}
 .tile.lifted{opacity:.3}.tile.picked{outline:3px solid var(--accent);outline-offset:1px}
 .tile.ghost{position:fixed;z-index:9;pointer-events:none;transform:scale(1.07);box-shadow:0 10px 28px rgba(0,0,0,.35)}
+/* Routines in two columns, read down the left then down the right */
+.rtgrid{display:grid;grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+.rtgrid .rt{gap:8px;padding:5px 0;min-height:34px;font-size:13.5px;line-height:1.25}.rtgrid .rt i{width:17px;height:17px}
+/* Favorites */
+.favsec h2{font-size:21px}.favs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}.favs::-webkit-scrollbar{display:none}
+.favs button{flex:0 0 66px;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:44px;color:var(--accent);text-align:center}
+.favs svg{width:54px;height:34px;fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round}.favs .eye{fill:#4d7f78;fill-opacity:.35}.favs .pupil{fill:#34567a;stroke:none}.favs .more .eye,.favs .more .pupil{fill:none}
+.favs span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10.5px;color:var(--muted)}
+.favs .more{color:var(--muted)}.favs .more svg{stroke-dasharray:2 2}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -228,6 +240,7 @@ const LISTS=['priority','schedule','habit','goal','ahead','done','task','routine
 function samples(){return {task:[{id:uid(),title:'Submit course assignment',kind:'Assignment',due:ago(-5)},{id:uid(),title:'Pick up dry cleaning',kind:'To-do',due:ago(0)}],
  routine:[['Glass of water','Morning'],['Skincare','Morning'],['Plan the day','Morning'],['Tidy for ten minutes','Evening'],['Phone away','Evening']].map(([title,when])=>({id:uid(),title,when,log:[]}))}}
 function upgrade(s){if(!s.task)Object.assign(s,s.example?samples():{task:[],routine:[]});s.week=s.week||{};s.water=s.water||{};s.crop=s.crop||{};s.vision=s.vision||{};MORE.forEach(k=>s[k]=s[k]||[]);s.log.forEach(fixLog);s.folded=s.folded||{};
+ if(Array.isArray(s.home)&&!s.v22&&!s.home.includes('favorites'))s.home.splice(s.home.indexOf('quote')+1||s.home.indexOf('cover')+1,0,'favorites');s.v22=true;s.favs=s.favs||[];
  if(Array.isArray(s.home)&&!s.v21){const at=s.home.indexOf('logs');s.home.splice(at<0?s.home.length:at,0,...['routine','now'].filter(k=>!s.home.includes(k)))}s.v21=true;return s}
 S=upgrade(S);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.habit)S=upgrade(s)}catch(e){}
@@ -261,11 +274,12 @@ function art(wall,light,shift=0){const id='b'+uid();return `<svg viewBox="0 0 40
 const framing=c=>c?`object-position:${+c.x}% ${+c.y}%;transform-origin:${+c.x}% ${+c.y}%;transform:scale(${+c.z})`:'';
 const pic=(key,fallback,label)=>S.photos[key]?`<img src="${S.photos[key]}" alt="" style="${framing(S.crop?.[key])}"><button class="photo" data-crop="${key}" aria-label="Edit photo for ${esc(label)}">Edit photo</button>`:fallback+`<label class="photo" style="margin:0;color:#fbf8f2">Add photo<input type="file" accept="image/*" data-photo="${key}" aria-label="Photo for ${esc(label)}"></label>`;
 function openCrop(key){
- const shown=$(`#app [data-crop="${key}"]`)?.parentElement||$(`#app [data-pin="${key}"] .frame`),d=$('#sheet');if(!shown)return;
- const ratio=shown.clientWidth/shown.clientHeight,radius=getComputedStyle(shown).borderRadius,c={x:50,y:50,z:1,...S.crop?.[key]};
+ const board=S.board.find(b=>b.id===key),from=S.photos[key]?key:board&&coverOf(key)?.src,src=S.photos[from],d=$('#sheet');
+ const shown=!board&&($(`#app [data-pin="${key}"] .frame`)||$(`#app [data-crop="${key}"]`)?.parentElement);if(!src||!board&&!shown)return;
+ const ratio=board?1.5:shown.clientWidth/shown.clientHeight,radius=board?'14px':getComputedStyle(shown).borderRadius,c={x:50,y:50,z:1,...(board?coverCrop(key,from):S.crop?.[key])};
  const w=Math.min(300,innerWidth-44,innerHeight*.45*ratio),h=w/ratio;
  d.innerHTML=`<h2>Position your photo</h2><p class="sub">Drag to move. Slide to zoom and crop.</p>
- <div id="cropbox" style="width:${w}px;height:${h}px;border-radius:${radius}"><img src="${S.photos[key]}" alt="" draggable="false" style="${framing(c)}"></div>
+ <div id="cropbox" style="width:${w}px;height:${h}px;border-radius:${radius}"><img src="${src}" alt="" draggable="false" style="${framing(c)}"></div>
  <label for="zoom">Zoom</label><input id="zoom" type="range" min="1" max="3" step="0.01" value="${+c.z}">
  <div class="actions"><button class="big" id="cdone">Done</button><label class="addpic">Change photo<input type="file" accept="image/*" data-photo="${key}"></label><button class="link" id="ccancel">Cancel</button></div>`;
  const box=$('#cropbox'),img=box.querySelector('img'),apply=()=>img.style.cssText=framing(c),limit=n=>Math.max(0,Math.min(100,n));
@@ -275,7 +289,7 @@ function openCrop(key){
  box.onpointermove=e=>{if(!last||!img.naturalWidth)return;const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),overX=img.naturalWidth*k*c.z-w,overY=img.naturalHeight*k*c.z-h;
   if(overX>1)c.x=limit(c.x-(e.clientX-last.clientX)/overX*100);if(overY>1)c.y=limit(c.y-(e.clientY-last.clientY)/overY*100);last=e;apply()};
  $('#zoom').oninput=e=>{c.z=+e.target.value;apply()};
- $('#cdone').onclick=()=>{(S.crop=S.crop||{})[key]=c;save();d.close();render()};
+ $('#cdone').onclick=()=>{(S.crop=S.crop||{})[key]=c;if(board)board.cropFor=from;save();d.close();render()};
  $('#ccancel').onclick=()=>d.close();
  if(!d.open)d.showModal();
 }
@@ -324,7 +338,7 @@ function home(){
  ${shown.map(k=>parts[k]?foldable(k,parts[k]()):'').join('')||'<p class="pad empty">Your Home is clear. Tap Customize to add what you want to see.</p>'}`;
 }
 const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['vision','My Vision Board','Your year in pictures.'],['closet','My Closet','Outfits you love.'],['boards','My Boards','Ideas in pictures.'],['logs','My Logs','Daily trackers.'],['library','My Library','Movies and books.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
-const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-go="home">Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
+const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-back>Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
 /* Contents order is yours to arrange; new sections join at the end */
 let arranging=false;
 const ordered=()=>{const rank=k=>{const i=(S.order||[]).indexOf(k);return i<0?999:i};return [...SECTIONS].sort((a,b)=>rank(a[0])-rank(b[0]))};
@@ -399,7 +413,7 @@ function readBackup(text){
 const route=()=>{const h=location.hash.slice(1);return ['contents','style','backup','customize'].includes(h)||SECTIONS.some(x=>x[0]===h)?h:'home'};
 let current='home';
 function render(anim){
- paint();const r=current;
+ remember();paint();const r=current;
  $('#app').innerHTML=`<main class="${anim?'page':''}">${r==='home'?home():r==='contents'?contents():r==='style'?style():r==='backup'?backup():r==='planner'?planner():PAGES[r]()}</main>`;
  $('#tabs').innerHTML=[['home','Home'],['planner','Planner'],['goals','Goals'],['collections','Collect'],['logs','Logs'],['contents','Contents']].map(([k,t])=>`<button data-go="${k}" ${r===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${I[k]}</svg>${t}</button>`).join('');
 }
@@ -473,7 +487,7 @@ document.addEventListener('click',e=>{
   setTimeout(()=>{S.priority=S.priority.filter(x=>x!==p);S.done.push({...p,on:ago(0)});save();render();toast('Moved to accomplishments',p.id)},380)}
  else if(a.undo){const p=S.done.find(x=>x.id===a.undo);if(!p)return;
   const again=p.src&&S.goal.find(x=>x.id===p.src);if(again){S.done=S.done.filter(x=>x!==p);delete again.back;again.progress=p.progress;$('#toast').hidden=true;save();render();return}const list=p.from==='task'?'task':p.from==='goal'?'goal':'priority';if(list==='priority'&&S.priority.length>=3)return toast('Your top three is full.');S.done=S.done.filter(x=>x!==p);const {on,from,src,back,...item}=p;if(src)item.id=src;S[list].push(item);$('#toast').hidden=true;save();render()}
- else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,order:S.order,home:S.home,week:S.week,crop:S.crop,water:S.water,vision:S.vision,folded:S.folded,v21:true,oz:S.oz,listen:S.listen,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
+ else if('clear'in a){if(!a.sure){a.sure=1;b.textContent='Tap again to clear Home and Planner';return}S={...examples(),name:S.name,palette:S.palette,mode:S.mode,photos:S.photos.cover?{cover:S.photos.cover}:{},example:false,focus:{},priority:[],schedule:[],habit:[],goal:[],...Object.fromEntries(['priority','schedule','habit','goal','ahead','task','routine'].map(k=>[k,[]])),done:S.done,order:S.order,home:S.home,week:S.week,crop:S.crop,water:S.water,vision:S.vision,folded:S.folded,v21:true,v22:true,favs:S.favs,oz:S.oz,listen:S.listen,...Object.fromEntries(MORE.map(k=>[k,S[k]]))};keepPhotos();save();render()}
 });
 document.addEventListener('input',e=>{const w=e.target.dataset.week;if(w){S.week[w]=e.target.value;save()}});
 document.addEventListener('change',e=>{
@@ -485,6 +499,23 @@ document.addEventListener('change',e=>{
  img.src=url;
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('#sheet').open&&current!=='backup')render()});
+/* Close goes back to wherever you were, at the same spot. Every change of view is noted as it is drawn. */
+let trail=[],seen=null,returning=false;
+const snap=()=>({k:current,log:ui.log,ly:ui.ly,closet:ui.board.closet,boards:ui.board.boards,folder:ui.folder,vy:ui.vy});
+const viewKey=v=>[v.k,v.k==='logs'||v.k==='health'?v.log||'':v.k==='closet'||v.k==='boards'?v[v.k]||'':v.k==='collections'?v.folder||'':v.k==='vision'?v.vy||'':''].join('|');
+function remember(){
+ const now=snap();
+ if(seen&&!returning&&viewKey(now)!==viewKey(seen)){const top=trail.at(-1);if(top&&viewKey(top)===viewKey(now))trail.pop();else{trail.push({...seen,y:scrollY});if(trail.length>40)trail.shift()}}
+ seen=now;
+}
+function back(){
+ let to=trail.pop();while(to&&viewKey(to)===viewKey(snap()))to=trail.pop();
+ if(!to)to=ui.log&&(current==='logs'||current==='health')?{k:current}:{k:'home'};
+ current=to.k;ui.log=to.log||null;ui.ly=to.ly||null;ui.board.closet=to.closet||null;ui.board.boards=to.boards||null;ui.folder=to.folder||'';ui.vy=to.vy||null;ui.arr=null;arranging=false;
+ try{history.replaceState(null,'','#'+current)}catch(e){}
+ returning=true;render(true);returning=false;scrollTo(0,to.y||0);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))back()});
 current=route();render(true);openPhotos();
 </script>
 </body></html>

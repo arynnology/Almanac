@@ -11,7 +11,7 @@ const areas=()=>[...AREAS,...S.category.map(c=>c.title)];
 const forms=()=>({
  log:['log sheet',[['title','Name of this log'],['options','Options','options',true],['shape','Shape','shapes']]],
  media:['to your library',[['title','Title'],['kind','Type','select',false,['Movie','Book']],['now','I’m reading this now','check',true],['by','Director or author','text',true],['rating','Your rating','stars',true],['date','Date finished','date',true],['review','Your thoughts','long',true]]],
- board:['board',[['title','Board name']]],
+ board:['board',[['title','Board name'],['note','About this board','long',true]]],
  pin:['picture',[['title','Title','text',true],['note','The story behind it','long',true]]],
  goal:['goal',[['title','Goal'],['area','Area','select',false,areas()],['horizon','Time frame','select',false,HORIZONS],['repeat','Repeat this goal','check',true],['due','Deadline (optional)','date',true],['track','Track this goal with a percentage','check',true],['progress','Progress, percent','number',true]]],
  category:['category',[['title','Category name']]],
@@ -57,7 +57,7 @@ function yearPage(){
  const now=new Date();ui.yr=ui.yr||now.getFullYear()+(now.getMonth()===11?1:0);const y=ui.yr;
  return masthead('My '+y)+`<div class="head"><button class="link" data-x="year:-1">${y-1}</button><button class="link" data-x="year:1">${y+1}</button></div>
  <label for="vision">Your vision for ${y}</label><textarea id="vision" data-vision="${y}" placeholder="Describe the year you want to live." style="min-height:150px;font:italic 400 21px/1.5 var(--display)">${esc(S.vision[y]||'')}</textarea>`+
- YEARKINDS.map(k=>{const g=S.year.filter(x=>x.kind===k&&+x.year===y);return title({Aspiration:'Aspirations',Goal:'Goals','Person who inspires me':'People who inspire me','Place to visit':'Places to visit',Experience:'Things to experience',Intention:'Intentions'}[k],add('year','Add',{kind:k,year:y}))+(g.length?`<div class="scroll">${g.map((x,i)=>`<div class="card">${frame(x,i,x.title)}<button data-edit="year:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.note)}</span></button></div>`).join('')}</div>`:none('Waiting for you.'))}).join('')+'</section>';
+ YEARKINDS.map(k=>{const g=S.year.filter(x=>x.kind===k&&+x.year===y);return title({Aspiration:'Aspirations',Goal:'Goals','Person who inspires me':'People who inspire me','Place to visit':'Places to visit',Experience:'Things to experience',Intention:'Intentions'}[k],add('year','Add',{kind:k,year:y}))+(g.length?`<div class="scroll">${g.map(x=>`<article class="${S.photos[x.id]?'':'plain'}" style="flex:0 0 140px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere">${optionalPic(x,'aspect-ratio:1;border-radius:12px')}<button data-edit="year:${x.id}" style="width:100%"><h3 style="font-size:16px;line-height:1.25">${esc(x.title)}</h3><p class="clip" style="-webkit-line-clamp:3;font-size:13px;color:var(--muted)">${esc(x.note)}</p></button>${S.photos[x.id]?'':addPic(x)}</article>`).join('')}</div>`:none('Waiting for you.'))}).join('')+'</section>';
 }
 function water(){const n=S.water[ago(0)]||0,oz=+S.oz||16.9,liters=(n*oz*0.0295735).toFixed(1);return title('Water today')+`<div class="row"><span class="main"><span class="num" style="width:auto">${n}</span> ${n===1?'bottle':'bottles'}<span class="sub">${liters} liters total · <button class="link" data-bottle>${oz} oz each</button></span></span><button class="chip" data-x="water:-1" aria-label="One bottle fewer">−</button><button class="chip" data-x="water:1">+ Bottle</button></div>`}
 function best(h){let top=0,run=0,prev='';[...new Set(h.log)].sort().forEach(d=>{run=prev&&shift(prev,1)===d?run+1:1;prev=d;top=Math.max(top,run)});return top}
@@ -103,12 +103,13 @@ function travelPage(){
  return masthead('My Travel')+`<button class="big" data-add="trip">Add a destination</button>`+['Booked','Planning','Bucket list','Visited'].map(s=>{const g=S.trip.filter(x=>x.status===s);return g.length?title(s)+`<div class="scroll">${g.map(x=>`<article class="${S.photos[x.id]?'':'plain'}" style="flex:0 0 150px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere">${optionalPic(x,'aspect-ratio:2/3;border-radius:16px')}<button data-edit="trip:${x.id}" style="width:100%"><h3 style="font-size:17px">${esc(x.title)}${x.country?', '+esc(x.country):''}</h3><span class="sub">${x.start?fmt(x.start,{month:'short',day:'numeric',year:'numeric'}):'Someday'}</span>${x.cost?`<span class="sub">Estimated ${usd(x.cost)}</span>`:''}${x.budget?`<span class="sub">Budget ${usd(x.budget)}</span>`:''}<p class="clip" style="-webkit-line-clamp:2">${esc(x.activities)}</p></button>${S.photos[x.id]?'':addPic(x)}</article>`).join('')}</div>`:''}).join('')+(S.trip.length?'':none('Where would you love to go?'))+'</section>';
 }
 function pins(list){return `<div class="scroll" style="margin-top:8px">${list.map((x,i)=>`<article style="flex:0 0 150px;min-width:0;scroll-snap-align:start;overflow-wrap:anywhere"><div class="frame" style="aspect-ratio:2/3;border-radius:16px">${pic(x.id,art(...[['#5b4a52','#e8c9b8'],['#687064','#e9e6cf'],['#4d5668','#d9dbe6'],['#8c7b6b','#efe2cc']][i%4],-45*(i%3)),x.title)}</div><button data-edit="inspo:${x.id}" style="width:100%"><h3 style="font-size:17px">${esc(x.title)}</h3><span class="sub">${esc(x.by)}</span><p class="clip" style="-webkit-line-clamp:2">${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</article>`).join('')}</div>`}
+const sorter=list=>`<p class="sub">Hold a picture and drag it. Or tap one, then tap where it should go.</p><div class="sortgrid" data-list="women">${list.map(x=>`<div class="tile" data-id="${x.id}" role="button" tabindex="0" aria-label="${esc(x.title)}">${S.photos[x.id]?`<img src="${S.photos[x.id]}" alt="" draggable="false" style="${framing(S.crop?.[x.id])}">`:esc(x.title)}</div>`).join('')}</div>`;
 function inspirationPage(){
  S.inspo.forEach(x=>{if(x.kind==='Woman I admire')x.kind='Women I admire'});
  const match=S.inspo.filter(x=>ui.ik==='All'||x.kind===ui.ik).reverse(),now=match.filter(x=>!x.archived),women=now.filter(x=>x.kind==='Women I admire'),list=now.filter(x=>x.kind!=='Women I admire');
  const old=match.filter(x=>x.archived).map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${S.photos[x.id]?`<div style="max-width:140px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}, archived ${fmt(x.archived,{month:'long',day:'numeric',year:'numeric'})}</span><p>${esc(x.note)}</p></button></div>`).join('');
  return masthead('My Inspiration','Your quotes also appear on Home.')+`<button class="big" data-add="inspo">Save something</button>`+chips('ik',['All',...INSPO])+
- (women.length?title('Women I admire')+pins(women):'')+(list.map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${S.photos[x.id]?`<div style="max-width:240px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||(women.length?'':none('Save a video, an interview or a woman you admire.')))+(old?title('Archive')+'<p class="sub">What inspired you before.</p>'+old:'')+'</section>';
+ (women.length?title('Women I admire',women.length>1?`<button class="link" data-x="arrange:${ui.arr==='women'?'':'women'}">${ui.arr==='women'?'Done':'Reorder'}</button>`:'')+(ui.arr==='women'&&women.length>1?sorter(women):pins(women)):'')+(list.map((x,i)=>`<div style="padding:18px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere">${S.photos[x.id]?`<div style="max-width:240px">${frame(x,i,x.title)}</div>`:''}<button data-edit="inspo:${x.id}"><h3>${esc(x.title)}</h3><span class="sub">${esc(x.kind)}${x.by?', '+esc(x.by):''}</span><p>${esc(x.note)}</p></button>${/^https:\/\//i.test(x.url)?`<a class="link" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">Open link</a>`:''}</div>`).join('')||(women.length?'':none('Save a video, an interview or a woman you admire.')))+(old?title('Archive')+'<p class="sub">What inspired you before.</p>'+old:'')+'</section>';
 }
 function accomplishmentsPage(){
  const wk=monday(ago(0)),all=[...S.done].sort((a,b)=>b.on.localeCompare(a.on));
@@ -138,7 +139,6 @@ document.addEventListener('click',e=>{
   S.done.push(done);save();toast(g.repeat?'Done. Back '+fmt(g.back):'Goal achieved',done.id)}
  else if(act==='forget'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again';return}S.done=S.done.filter(x=>x.id!==a);save()}
  else if(act==='arrange')ui.arr=a||null;
- else if(act==='uncover'){delete S.photos[a];if(S.crop)delete S.crop[a];save();keepPhotos()}
  else if(act==='copybudget'){const last=S.budget.map(x=>x.month).filter(x=>x<a).sort().at(-1);S.budget.push(...S.budget.filter(x=>x.month===last).map(x=>({...x,id:uid(),month:a})));save()}
  render();
 });
@@ -152,8 +152,39 @@ const visionYear=()=>Math.max(2027,new Date().getFullYear()); // 2027 is the fir
 ui.board={closet:null,boards:null};ui.vy=null;ui.space='boards';
 function pinCard(p){const src=S.photos[p.id];return `<button data-x="pin:${p.id}" data-pin="${p.id}" class="pin">${src?`<div class="frame"><img src="${src}" alt="${esc(p.title||'Saved picture')}" style="${framing(S.crop?.[p.id])}">${p.achieved?'<span class="badge">Achieved</span>':''}</div>`:'<div class="plain">No photo</div>'}${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.note?`<p class="clip">${esc(p.note)}</p>`:''}</button>`}
 const shot=id=>`<img src="${S.photos[id]}" alt="" style="${framing(S.crop?.[id])}">`;
-/* A board shows its own pictures as the cover unless you give it a photo cover */
-const coverPicker=b=>S.photos[b.id]?`<div data-pin="${b.id}" style="max-width:240px;margin-top:6px"><div class="frame bframe">${shot(b.id)}</div></div><p class="sub" style="margin-bottom:16px;display:flex;flex-wrap:wrap;gap:16px"><label class="addpic" style="margin:0">Change cover<input type="file" accept="image/*" data-photo="${b.id}"></label><button class="link" data-crop="${b.id}">Move and crop</button><button class="link" data-x="uncover:${b.id}">Use pictures instead</button></p>`:`<p style="margin:0 0 14px"><label class="addpic" style="margin:0">Add a photo cover<input type="file" accept="image/*" data-photo="${b.id}"></label></p>`;
+/* A cover is, in order: a photo you uploaded, a picture you chose from the board, or the board's own pictures */
+const boardShots=id=>S.pin.filter(p=>p.board===id&&!p.archived&&S.photos[p.id]).reverse();
+function coverOf(id){
+ const b=S.board.find(x=>x.id===id),shots=boardShots(id);
+ if(S.photos[id])return {src:id};
+ if(b?.coverPin&&shots.some(p=>p.id===b.coverPin))return {src:b.coverPin};
+ if(shots.length>=3)return {collage:shots.slice(0,3)};
+ return shots.length?{src:shots[0].id}:null;
+}
+/* A board's own positioning only applies to the picture it was made for */
+const coverCrop=(id,src)=>src===id||S.board.find(x=>x.id===id)?.cropFor===src?S.crop?.[id]:S.crop?.[src];
+function coverInner(id){
+ const c=coverOf(id);if(!c)return '';
+ if(c.collage)return `<span class="collage">${c.collage.map(p=>`<span>${shot(p.id)}</span>`).join('')}</span>`;
+ return `<img src="${S.photos[c.src]}" alt="" style="${framing(coverCrop(id,c.src))}">`;
+}
+const boardCard=(id,name,attrs)=>{const n=S.pin.filter(p=>p.board===id&&!p.archived).length;return `<button class="bcover" ${attrs}><div class="frame">${coverInner(id)}</div><h3>${esc(name)}</h3><span class="sub">${n} ${n===1?'picture':'pictures'}</span></button>`};
+function coverMenu(id){
+ const b=S.board.find(x=>x.id===id),d=$('#sheet'),c=coverOf(id),custom=S.photos[id]||b.coverPin;
+ d.innerHTML=`<h2>Board cover</h2><div class="frame bframe" style="max-width:260px;margin:14px auto">${coverInner(id)}</div>
+ <div style="display:flex;flex-direction:column;align-items:flex-start;gap:14px">${c?.src?`<button class="link" data-crop="${id}">Move and crop</button>`:''}${boardShots(id).length?`<button class="link" data-coverpick="${id}">Choose a picture from this board</button>`:''}<label class="addpic" style="margin:0">Upload a different photo<input type="file" accept="image/*" data-photo="${id}"></label>${custom?`<button class="link" data-coverauto="${id}">Back to automatic</button>`:''}</div>
+ <div class="actions"><button class="big" data-shut>Done</button></div>`;
+ if(!d.open)d.showModal();
+}
+function clearCover(b){delete S.photos[b.id];if(S.crop)delete S.crop[b.id];delete b.coverPin;delete b.cropFor}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-covermenu],[data-coverpick],[data-coverauto],[data-coverset]');if(!b)return;const a=b.dataset,d=$('#sheet');
+ if(a.covermenu)return coverMenu(a.covermenu);
+ if(a.coverpick){d.innerHTML=`<h2>Choose the cover</h2><div class="pickgrid">${boardShots(a.coverpick).map(p=>`<button data-coverset="${a.coverpick}:${p.id}" aria-label="${esc(p.title||'Use this picture')}">${shot(p.id)}</button>`).join('')}</div><div class="actions"><button class="link" data-covermenu="${a.coverpick}">Back</button></div>`;return}
+ const [id,pin]=(a.coverset||a.coverauto).split(':'),board=S.board.find(x=>x.id===id);
+ clearCover(board);if(pin)board.coverPin=pin;save();keepPhotos();render();
+ if(pin)openCrop(id);else coverMenu(id);
+});
 /* Three columns, filled in turn so the newest pictures sit across the top */
 const grid=items=>`<div class="masonry">${[0,1,2].map(c=>`<div>${items.filter((_,i)=>i%3===c).join('')}</div>`).join('')}</div>`;
 function pinBoard(id){
@@ -171,12 +202,9 @@ function visionPage(){
 }
 function boardsPage(space,name,intro){
  ui.space=space;const open=S.board.find(b=>b.id===ui.board[space]);
- if(open)return masthead(esc(open.title),open.archived?'Archived board.':'')+`<div class="head"><button class="link" data-x="open:${space}:">All boards</button><button class="link" data-edit="board:${open.id}">Rename or archive</button></div>`+coverPicker(open)+pinBoard(open.id)+'</section>';
+ if(open)return masthead(esc(open.title),open.archived?'Archived board.':'')+`<div class="head"><button class="link" data-x="open:${space}:">All boards</button><button class="link" data-edit="board:${open.id}">Edit or archive</button></div>`+(open.note?`<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:14px">${esc(open.note)}</p>`:'')+`<p style="margin-bottom:14px;display:flex;gap:18px"><button class="link" data-covermenu="${open.id}">Edit cover</button>${open.note?'':`<button class="link" data-edit="board:${open.id}">Add a description</button>`}</p>`+pinBoard(open.id)+'</section>';
  const mine=S.board.filter(b=>b.space===space);
- const cover=b=>{const pins=S.pin.filter(p=>p.board===b.id&&!p.archived),shots=pins.filter(p=>S.photos[p.id]).reverse();
-  const inside=S.photos[b.id]?shot(b.id):shots.length>=3?`<span class="collage">${shots.slice(0,3).map(p=>`<span>${shot(p.id)}</span>`).join('')}</span>`:shots.length?shot(shots[0].id):'';
-  return `<button class="bcover" data-x="open:${space}:${b.id}"><div class="frame">${inside}</div><h3>${esc(b.title)}</h3><span class="sub">${pins.length} ${pins.length===1?'picture':'pictures'}</span></button>`};
- const covers=list=>`<div class="boards">${list.map(cover).join('')}</div>`;
+ const covers=list=>`<div class="boards">${list.map(b=>boardCard(b.id,b.title,`data-x="open:${space}:${b.id}"`)).join('')}</div>`;
  const live=mine.filter(b=>!b.archived),old=mine.filter(b=>b.archived);
  return masthead(name,intro)+`<button class="big" data-add="board">New board</button><div style="margin-top:20px">${live.length?covers(live):none(space==='closet'?'Make a board for a mood, a season or an occasion.':'Make your first board.')}</div>`+(old.length?title('Archived boards')+covers(old):'')+'</section>';
 }
@@ -321,21 +349,22 @@ const folderPicker=(k,v)=>`<label for="f-folder">Collection</label><select id="f
 document.addEventListener('click',e=>{const b=e.target.closest('[data-folder]');if(!b)return;ui.folder=b.dataset.folder;ui.q='';ui.nk='All';render();scrollTo(0,0)});
 
 /* Home blocks: the originals plus a brief view of any section. Hiding one never deletes anything. */
-const HOME_DEFAULT=['cover','quote','focus','priority','due','schedule','routine','habit','now','goal','ahead'];
-const HOME_NAMES={cover:'Cover and greeting',quote:'Daily quote',focus:'Monthly focus',priority:'Top three',due:'Due soon',schedule:'Today’s schedule',habit:'Daily rituals',routine:'Routines',now:'Current consumptions',goal:'Goals in progress',ahead:'Looking forward to',
+const HOME_DEFAULT=['cover','quote','favorites','focus','priority','due','schedule','routine','habit','now','goal','ahead'];
+const HOME_NAMES={cover:'Cover and greeting',quote:'Daily quote',focus:'Monthly focus',priority:'Top three',due:'Due soon',schedule:'Today’s schedule',habit:'Daily rituals',routine:'Routines',favorites:'Favorites',now:'Current consumptions',goal:'Goals in progress',ahead:'Looking forward to',
  logs:'Quick log',vision:'Vision board',closet:'Closet',boards:'Boards',library:'Library',year:'Year vision',health:'Water and health',money:'Money this month',collections:'Collections',travel:'Travel',inspiration:'Women I admire',accomplishments:'Accomplishments'};
 const homeKeys=()=>(Array.isArray(S.home)?S.home:HOME_DEFAULT).filter(k=>Object.hasOwn(HOME_NAMES,k));
 const peek=(key,go,body)=>`<section class="pad"><div class="head"><h2>${HOME_NAMES[key]}</h2><button class="link" data-go="${go}">Open</button></div>${body}</section>`;
 function extraParts(){
- const pinned=space=>{const ids=S.board.filter(b=>b.space===space&&!b.archived).map(b=>b.id);return S.pin.filter(p=>ids.includes(p.board)&&!p.archived&&S.photos[p.id])};
- const pics=(list,empty)=>list.length?grid(list.slice(-6).reverse().map(pinCard)):none(empty);
+ const row=(cards,empty)=>cards.length?`<div class="scroll row-boards">${cards.join('')}</div>`:none(empty);
+ const boards=(space,empty)=>row(S.board.filter(b=>b.space===space&&!b.archived).map(b=>boardCard(b.id,b.title,`data-fav="b:${b.id}"`)),empty);
+ const visions=()=>{const cur=visionYear(),years=[cur,...new Set(S.pin.filter(p=>/^v\d{4}$/.test(p.board)&&!p.archived).map(p=>+p.board.slice(1)).filter(y=>y!==cur).sort((a,b)=>b-a))];return row(years.map(y=>boardCard('v'+y,y+' Vision Board',`data-vy="${y}"`)),'')};
  const words2=(list,empty)=>list.length?list.map(([a,b])=>`<div class="row"><span class="main">${esc(a)}<span class="sub">${esc(b)}</span></span></div>`).join(''):none(empty);
  return {
   logs:()=>peek('logs','logs',S.log.length?`<div class="qlog">${S.log.map(l=>{const o=picksOf(l,ago(0));return `<button data-quick="${l.id}" aria-label="${esc(l.title)}, today: ${o.length?esc(words(o)):'not logged'}"><b class="day ${o.length===1?'on':''}" ${cellStyle(o)}>${glyph(l,o)}</b><span>${esc(l.title)}</span></button>`}).join('')}</div>`:none('Make a log sheet and you can mark it from here.')),
-  routine:routineBlock,now:nowBlock,
-  vision:()=>peek('vision','vision',pics(S.pin.filter(p=>p.board==='v'+visionYear()&&!p.archived&&S.photos[p.id]),'Add pictures to your vision board.')),
-  closet:()=>peek('closet','closet',pics(pinned('closet'),'Add outfits to a board in your closet.')),
-  boards:()=>peek('boards','boards',pics(pinned('boards'),'Add pictures to a board.')),
+  routine:routineBlock,now:nowBlock,favorites:favoritesBlock,
+  vision:()=>peek('vision','vision',visions()),
+  closet:()=>peek('closet','closet',boards('closet','Make a board in your closet.')),
+  boards:()=>peek('boards','boards',boards('boards','Make your first board.')),
   library:()=>peek('library','library',words2(S.media.slice(-3).reverse().map(x=>[x.title,[x.kind,x.by,x.now?'reading now':+x.rating?x.rating+' stars':''].filter(Boolean).join(', ')]),'Log a movie or book.')),
   year:()=>peek('year','year',S.vision[visionYear()]?`<p style="font:italic 400 20px/1.5 var(--display);white-space:pre-wrap;overflow-wrap:anywhere">${esc(S.vision[visionYear()])}</p>`:none('Write your vision in My Year.')),
   health:()=>peek('health','health',water().replace(/^<div class="head"[\s\S]*?<\/h2><\/div>/,'')+'<button class="link" data-add="health" style="margin-top:12px">Log health</button>'),
@@ -368,7 +397,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fold]');if
 function routineBlock(){
  const t=ago(0),groups=['Morning','Evening'].map(w=>[w,S.routine.filter(x=>x.when===w)]).filter(g=>g[1].length);
  return `<section class="pad">${head('Routines','routine','Add step')}`+(groups.map(([w,g])=>`<p class="small" style="margin-top:12px">${w} · ${g.filter(x=>x.log.includes(t)).length} of ${g.length}</p>`+
-  g.map(x=>`<button class="rt" data-routine="${x.id}" aria-pressed="${x.log.includes(t)}"><i>${tick}</i><span>${esc(x.title)}</span></button>`).join('')).join('')||'<p class="empty">Add the steps of your morning or evening.</p>')+'</section>';
+  `<div class="rtgrid" style="grid-template-rows:repeat(${Math.ceil(g.length/2)},auto)">`+g.map(x=>`<button class="rt" data-routine="${x.id}" aria-pressed="${x.log.includes(t)}"><i>${tick}</i><span>${esc(x.title)}</span></button>`).join('')+'</div>').join('')||'<p class="empty">Add the steps of your morning or evening.</p>')+'</section>';
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(b){const l=S.log.find(x=>x.id===b.dataset.quick);if(l)openDay(l,ago(0))}});
 
@@ -479,10 +508,11 @@ setInterval(listenTick,30000);document.addEventListener('visibilitychange',liste
 let drag=null,press=null,picked=null,lastTouch=0,noClick=false;
 const tileAt=e=>e.target.closest?.('.sortgrid .tile');
 function saveOrder(grid){
- const board=grid.dataset.board,slots=[];S.pin.forEach((p,i)=>{if(p.board===board&&!p.archived)slots.push(i)});
- const items=[...grid.children].map(t=>S.pin.find(p=>p.id===t.dataset.id)).reverse();
+ const board=grid.dataset.board,women=grid.dataset.list==='women',list=women?S.inspo:S.pin,slots=[];
+ list.forEach((p,i)=>{if(!p.archived&&(women?p.kind==='Women I admire':p.board===board))slots.push(i)});
+ const items=[...grid.children].map(t=>list.find(p=>p.id===t.dataset.id)).reverse();
  if(items.length!==slots.length||items.some(x=>!x))return;
- slots.forEach((i,n)=>S.pin[i]=items[n]);save();
+ slots.forEach((i,n)=>list[i]=items[n]);save();
 }
 function place(tile,over){const list=[...over.parentElement.children];over.parentElement.insertBefore(tile,list.indexOf(tile)<list.indexOf(over)?over.nextSibling:over)}
 function lift(tile,x,y){
@@ -511,3 +541,49 @@ function choose(t){
 }
 document.addEventListener('click',e=>{const t=tileAt(e);if(t&&!noClick)choose(t)});
 document.addEventListener('keydown',e=>{const t=tileAt(e);if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();choose(t)}});
+
+/* Favorites: up to ten pairs of peacock wings, each a shortcut to a place you choose */
+const WINGS=(()=>{
+ /* long pointed feathers lifting from the centre, each with a peacock eye near its tip */
+ const feather=([x,y],width,bend)=>{const rx=22.5,ry=24,dx=x-rx,dy=y-ry,len=Math.hypot(dx,dy),nx=-dy/len,ny=dx/len,at=(k,off)=>[rx+dx*k+nx*off,ry+dy*k+ny*off].map(n=>n.toFixed(1)).join(' '),eye=at(.74,bend*.75);
+  return `<path d="M${rx} ${ry}Q${at(.55,bend+width)} ${x} ${y}Q${at(.62,bend-width)} ${rx} ${ry}Z"/><g transform="translate(${eye}) rotate(${(Math.atan2(dy,dx)*180/Math.PI+90).toFixed(0)})"><ellipse class="eye" rx="1.9" ry="2.9"/><ellipse class="pupil" rx=".9" ry="1.3"/></g>`};
+ const wing=feather([1,2],5.2,2.6)+feather([1,12],4.4,1.8)+feather([4,21],3.9,1.1)+feather([10,28],3.4,.5);
+ return `<svg viewBox="0 0 48 30" aria-hidden="true">${wing}<g transform="matrix(-1 0 0 1 48 0)">${wing}</g></svg>`})();
+const favGroups=()=>[['Sections',SECTIONS.filter(x=>x[0]!=='home').map(([k,t])=>['s:'+k,t.replace(/^My /,'')])],
+ ['Log sheets',S.log.map(l=>['l:'+l.id,l.title])],
+ ['Boards',S.board.filter(b=>b.space==='boards'&&!b.archived).map(b=>['b:'+b.id,b.title])],
+ ['Closet boards',S.board.filter(b=>b.space==='closet'&&!b.archived).map(b=>['b:'+b.id,b.title])],
+ ['Collections',folders().map(n=>['f:'+n,n])]].filter(g=>g[1].length);
+/* Shortcuts to something since deleted simply drop away */
+const favList=()=>{const all=new Map(favGroups().flatMap(g=>g[1]));for(const b of S.board)if(b.archived)all.set('b:'+b.id,b.title);return S.favs.filter(v=>all.has(v)).map(v=>[v,all.get(v)])};
+function favoritesBlock(){
+ setTimeout(()=>{const row=document.querySelector('.favs');if(row)row.scrollLeft=ui.favx||0});
+ const list=favList();
+ return `<section class="pad favsec"><div class="head"><h2>Favorites</h2>${list.length?'<button class="link" data-favedit>Edit</button>':''}</div><div class="favs">${list.map(([v,n])=>`<button data-fav="${esc(v)}">${WINGS}<span>${esc(n)}</span></button>`).join('')}${list.length<10?`<button class="more" data-favedit aria-label="Add a favorite">${WINGS}<span>Add</span></button>`:''}</div></section>`;
+}
+function openFav(v){
+ ui.favx=document.querySelector('.favs')?.scrollLeft||0;
+ const what=v.slice(0,1),id=v.slice(2);
+ ui.log=null;ui.ly=null;ui.folder='';ui.board.closet=ui.board.boards=null;ui.vy=null;ui.arr=null;
+ if(what==='s')return go(id);
+ if(what==='f'){ui.folder=id;ui.q='';ui.nk='All';return go('collections')}
+ if(what==='l'){const l=S.log.find(x=>x.id===id);if(l){ui.log=id;go(l.area==='health'?'health':'logs')}return}
+ const b=S.board.find(x=>x.id===id);if(b){ui.board[b.space]=id;go(b.space)}
+}
+function editFavorites(){
+ const d=$('#sheet'),list=favList();S.favs=list.map(x=>x[0]);
+ d.innerHTML=`<h2>Your favorites</h2><p class="sub">${list.length} of 10 used.</p>${list.map(([v,n],i)=>`<div class="arrange"><span>${esc(n)}</span><button data-favdo="up:${i}" aria-label="Move ${esc(n)} up" ${i?'':'disabled'}>↑</button><button data-favdo="down:${i}" aria-label="Move ${esc(n)} down" ${i<list.length-1?'':'disabled'}>↓</button><button data-favdo="off:${i}" aria-label="Remove ${esc(n)}">×</button></div>`).join('')}
+ ${list.length<10?`<label for="favpick">Add a favorite</label><select id="favpick"><option value="">Choose a place</option>${favGroups().map(([g,items])=>`<optgroup label="${g}">${items.filter(([v])=>!S.favs.includes(v)).map(([v,n])=>`<option value="${esc(v)}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>`:''}
+ <div class="actions"><button class="big" data-shut>Done</button></div>`;
+ const pick=d.querySelector('#favpick');
+ if(pick)pick.onchange=()=>{if(!pick.value||S.favs.length>=10)return;S.favs.push(pick.value);save();render();editFavorites()};
+ if(!d.open)d.showModal();
+}
+document.addEventListener('click',e=>{
+ const vy=e.target.closest('[data-vy]');if(vy){ui.vy=+vy.dataset.vy===visionYear()?null:+vy.dataset.vy;ui.arr=null;return go('vision')}
+ const fav=e.target.closest('[data-fav]');if(fav)return openFav(fav.dataset.fav);
+ if(e.target.closest('[data-favedit]'))return editFavorites();
+ const b=e.target.closest('[data-favdo]');if(!b)return;const [act,i]=b.dataset.favdo.split(':'),n=+i;
+ if(act==='off')S.favs.splice(n,1);else{const m=n+(act==='up'?-1:1);[S.favs[n],S.favs[m]]=[S.favs[m],S.favs[n]]}
+ save();render();editFavorites();
+});
