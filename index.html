@@ -11,7 +11,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <title>Almanac</title>
 <meta name="claude:search" content="A personal lifestyle planner styled like a digital magazine, with a home screen for priorities, schedule, habits, goals and things to look forward to. Colour themes, light and dark modes, and your own photos. Entries are saved on this device.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&family=Parisienne&display=swap">
 <style>
 /* Layout: one editorial column: cover image, then alternating open spreads and one tinted band; fixed tab bar */
 :root{--bg:#f3efe7;--surface:#e8e1d5;--ink:#242221;--muted:#726a62;--accent:#5d6144;--on:#f8f5ee;--line:#d3cabb;
@@ -207,6 +207,17 @@ button.bframe{display:block;width:100%}
 .favs svg{width:54px;height:34px;fill:none;stroke:currentColor;stroke-width:1;stroke-linecap:round}.favs .eye{fill:#4d7f78;fill-opacity:.35}.favs .pupil{fill:#34567a;stroke:none}.favs .more .eye,.favs .more .pupil{fill:none}
 .favs span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10.5px;color:var(--muted)}
 .favs .more{color:var(--muted)}.favs .more svg{stroke-dasharray:2 2}
+/* Welcome: peacock wings falling like confetti while the app's name writes itself in */
+.welcome{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-items:center;background:var(--bg);animation:welcomeout .7s ease 3.6s forwards;cursor:pointer}
+.welcome b{position:relative;z-index:1;padding:.1em .35em;font:400 clamp(64px,21vw,104px)/1.4 Parisienne,'Snell Roundhand',cursive;color:var(--accent);text-shadow:0 0 14px var(--bg),0 0 26px var(--bg);animation:welcomeword 1.7s cubic-bezier(.4,0,.2,1) .25s both}
+.welcome i{position:absolute;top:0;animation:wingfall linear both}
+.welcome span{display:block;animation:wingsway ease-in-out infinite alternate}
+.welcome svg{display:block;width:100%;fill:#f6ecd6;stroke:#a88f5e;stroke-width:.9;stroke-linejoin:round;stroke-linecap:round}
+.welcome .eye{fill:#4d7f78}.welcome .pupil{fill:#2f4d75;stroke:none}
+@keyframes wingfall{from{transform:translateY(-90px)}to{transform:translateY(calc(100vh + 90px))}}
+@keyframes wingsway{from{transform:translateX(-18px) rotate(-28deg)}to{transform:translateX(18px) rotate(28deg)}}
+@keyframes welcomeword{from{opacity:0;clip-path:inset(0 100% 0 0)}20%{opacity:1}to{opacity:1;clip-path:inset(0 0 0 0)}}
+@keyframes welcomeout{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head><body>
@@ -511,11 +522,59 @@ function remember(){
 function back(){
  let to=trail.pop();while(to&&viewKey(to)===viewKey(snap()))to=trail.pop();
  if(!to)to=ui.log&&(current==='logs'||current==='health')?{k:current}:{k:'home'};
+ if(['home','contents'].includes(to.k))tab=to.k;
  current=to.k;ui.log=to.log||null;ui.ly=to.ly||null;ui.board.closet=to.closet||null;ui.board.boards=to.boards||null;ui.folder=to.folder||'';ui.vy=to.vy||null;ui.arr=null;arranging=false;
  try{history.replaceState(null,'','#'+current)}catch(e){}
  returning=true;render(true);returning=false;scrollTo(0,to.y||0);
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-back]'))back()});
-current=route();render(true);openPhotos();
+/* Each bottom tab keeps your place: leave it, and it waits until you press Close there or tap its tab twice.
+   The place is also remembered on this phone for the next time the app opens. */
+const PLACE='almanac-place';
+let tab='home',places={};
+const here=()=>({view:{...snap(),ptab,y:scrollY},trail:[...trail]});
+function show(p){
+ const v=p.view;current=v.k;ui.log=v.log||null;ui.ly=v.ly||null;ui.board.closet=v.closet||null;ui.board.boards=v.boards||null;ui.folder=v.folder||'';ui.vy=v.vy||null;ptab=v.ptab||ptab;ui.arr=null;arranging=false;
+ trail=[...p.trail];try{history.replaceState(null,'','#'+current)}catch(e){}
+ returning=true;render(true);returning=false;scrollTo(0,v.y||0);
+}
+function switchTab(to){
+ const from=here();
+ /* Home always opens on Home, so there is nothing to keep for it */
+ if(tab!=='home'&&from.view.k!=='home')places[tab]=from;else delete places[tab];
+ const saved=to!==tab&&places[to];delete places[to];tab=to;
+ show(saved||{view:{k:to},trail:to===from.view.k||to==='home'?[]:[from.view]});
+ keepPlace();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#tabs [data-go]');if(b){e.stopPropagation();switchTab(b.dataset.go)}},true);
+function keepPlace(){try{localStorage.setItem(PLACE,JSON.stringify({tab,places,now:here()}))}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keepPlace()});
+addEventListener('pagehide',keepPlace);
+/* A phone can close a Home Screen app without warning, so note the place after each tap and scroll too */
+let keeping=0;const keepSoon=()=>{clearTimeout(keeping);keeping=setTimeout(keepPlace,250)};
+document.addEventListener('click',keepSoon);addEventListener('scroll',keepSoon,{passive:true});
+function reopen(){
+ let m;try{m=JSON.parse(localStorage.getItem(PLACE))}catch(e){}
+ const v=m?.now?.view;
+ if(!v||!['home','contents','style','backup','planner'].includes(v.k)&&!PAGES[v.k]){current=route();return render(true)}
+ tab=m.tab||'home';places=m.places||{};show(m.now);
+ /* pictures load a moment later and make the page taller, so settle on the spot once more */
+ let touched=false;addEventListener('touchstart',()=>touched=true,{once:true,passive:true});
+ setTimeout(()=>{if(!touched&&current===v.k)scrollTo(0,v.y||0)},450);
+}
+reopen();openPhotos();
+function welcome(){
+ if(document.querySelector('.welcome')||$('#sheet').open||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const box=document.createElement('div');box.className='welcome';box.setAttribute('aria-hidden','true');
+ /* spread evenly across the width, with everything else left to chance */
+ const n=46,between=(a,b)=>a+Math.random()*(b-a);
+ box.innerHTML='<b>Almanac</b>'+Array.from({length:n},(_,i)=>{const size=between(30,68),time=between(2.1,3.3),wait=between(-.5,1.5),sway=between(.6,1.2);
+  return `<i style="left:calc(${((i*17%n)+between(0,1))/n*100}% - ${size/2}px);width:${size}px;animation-duration:${time}s;animation-delay:${wait}s"><span style="animation-duration:${sway}s;animation-delay:-${between(0,sway)}s">${WINGS}</span></i>`}).join('');
+ box.onclick=()=>box.remove();
+ document.body.append(box);setTimeout(()=>box.remove(),4400);
+}
+/* Also greet you when you come back after a few minutes away */
+let leftAt=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)leftAt=Date.now();else if(leftAt&&Date.now()-leftAt>300000)welcome()});
+welcome();
 </script>
 </body></html>
