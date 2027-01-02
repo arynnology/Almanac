@@ -3,12 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f3efe7">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Almanac">
+<meta name="apple-mobile-web-app-title" content="Avasselle">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png?v=2">
 <style>:root{padding:env(safe-area-inset-top,0px) 0 0}body{margin:0;min-height:100vh}img{max-width:100%}[hidden]{display:none!important}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:4}</style>
-<title>Almanac</title>
+<title>Avasselle</title>
 <meta name="claude:search" content="A personal lifestyle planner styled like a digital magazine, with a home screen for priorities, schedule, habits, goals and things to look forward to. Colour themes, light and dark modes, and your own photos. Entries are saved on this device.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,500;1,6..96,400&family=Jost:wght@300;400;500&family=Parisienne&display=swap">
@@ -344,12 +344,12 @@ function homeParts(){
 }
 function home(){
  const parts={...homeParts(),...extraParts()},shown=homeKeys();
- return `<header class="mast pad"><span class="logo">Almanac</span><span style="display:flex;gap:18px"><button class="small" data-go="customize">Customize</button><button class="small" data-go="style">Appearance</button></span></header>
+ return `<header class="mast pad"><span class="logo">Avasselle</span><span style="display:flex;gap:18px"><button class="small" data-go="customize">Customize</button><button class="small" data-go="style">Appearance</button></span></header>
  ${S.example?`<p class="pad sub" style="padding-bottom:12px;text-align:center">You’re seeing example entries. <button class="link" data-clear>Start blank</button></p>`:''}
  ${shown.map(k=>parts[k]?foldable(k,parts[k]()):'').join('')||'<p class="pad empty">Your Home is clear. Tap Customize to add what you want to see.</p>'}`;
 }
 const SECTIONS=[['home','Home','Your daily front page.'],['year','My Year','Your vision, aspirations, people who inspire you and places calling you.'],['goals','My Goals','Daily to yearly goals, sorted by the areas of your life.'],['planner','My Planner','Hourly schedule, to-dos, routines, appointments and your week.'],['habits','My Habits','Custom rituals, streaks, weekly and monthly views.'],['health','My Health','Movement, sleep, water, meals and monthly summaries.'],['money','My Money','Budgets, income, expenses and savings goals.'],['collections','My Collections','Notes, quotes, recipes and wishes, searchable and pinned like a mood board.'],['travel','My Travel','Bucket list, trip plans, activities and budgets.'],['inspiration','My Inspiration','Women you admire, interviews, videos and saved links.'],['vision','My Vision Board','Your year in pictures.'],['closet','My Closet','Outfits you love.'],['boards','My Boards','Ideas in pictures.'],['logs','My Logs','Daily trackers.'],['library','My Library','Movies and books.'],['accomplishments','My Accomplishments','Everything you have finished, by week and month.']];
-const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Almanac</span><button class="small" data-back>Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
+const masthead=(t,s)=>`<header class="mast pad"><span class="logo">Avasselle</span><button class="small" data-back>Close</button></header><section class="pad" style="padding-top:8px"><h1 style="font-size:44px;line-height:1.05;margin-bottom:12px">${t}</h1>${s?`<p style="color:var(--muted);margin-bottom:20px">${s}</p>`:''}`;
 /* Contents order is yours to arrange; new sections join at the end */
 let arranging=false;
 const ordered=()=>{const rank=k=>{const i=(S.order||[]).indexOf(k);return i<0?999:i};return [...SECTIONS].sort((a,b)=>rank(a[0])-rank(b[0]))};
@@ -419,7 +419,7 @@ function backup(){return masthead('Backup',`Your entries and photos (${Object.ke
 function readBackup(text){
  try{const s=JSON.parse(text);upgrade(s);
   const ok=LISTS.every(k=>Array.isArray(s[k])&&s[k].every(x=>x&&/^[a-z0-9]+$/.test(x.id)&&typeof x.title==='string'))&&[...s.habit,...s.routine].every(x=>Array.isArray(x.log))&&s.photos&&Object.values(s.photos).every(v=>/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v))&&s.focus;
-  if(!ok)throw 0;pending=s;render()}catch(e){pending=null;toast('That isn’t an Almanac backup.')}
+  if(!ok)throw 0;pending=s;render()}catch(e){pending=null;toast('That isn’t an Avasselle backup.')}
 }
 const route=()=>{const h=location.hash.slice(1);return ['contents','style','backup','customize'].includes(h)||SECTIONS.some(x=>x[0]===h)?h:'home'};
 let current='home';
@@ -434,7 +434,7 @@ addEventListener('hashchange',()=>{current=route();render(true)});
 let timer;
 function toast(msg,undo){const t=$('#toast');t.innerHTML=esc(msg)+(undo?`<button data-undo="${undo}">Undo</button>`:'');t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,4000)}
 
-const FORMS={name:['your name',[['name','What should Almanac call you?']]],focus:['this month’s focus',[['title','Focus, in a few words'],['note','Why it matters',,true]]],priority:['priority',[['title','Priority']]],schedule:['time block',[['title','What’s happening'],['date','Date','date'],['time','Time','time'],['kind','Type','select',false,['Plan','Appointment']]]],task:['task',[['title','Task'],['kind','Type','select',false,['To-do','Assignment']],['due','Due date (optional)','date',true]]],routine:['routine step',[['title','Step'],['when','When','select',false,['Morning','Evening']]]],habit:['habit',[['title','Habit']]],goal:['goal',[['title','Goal'],['area','Area','select',false,null],['progress','Progress, percent','number']]],ahead:['something to look forward to',[['title','What is it?'],['date','Date','date']]]};
+const FORMS={name:['your name',[['name','What should Avasselle call you?']]],focus:['this month’s focus',[['title','Focus, in a few words'],['note','Why it matters',,true]]],priority:['priority',[['title','Priority']]],schedule:['time block',[['title','What’s happening'],['date','Date','date'],['time','Time','time'],['kind','Type','select',false,['Plan','Appointment']]]],task:['task',[['title','Task'],['kind','Type','select',false,['To-do','Assignment']],['due','Due date (optional)','date',true]]],routine:['routine step',[['title','Step'],['when','When','select',false,['Morning','Evening']]]],habit:['habit',[['title','Habit']]],goal:['goal',[['title','Goal'],['area','Area','select',false,null],['progress','Progress, percent','number']]],ahead:['something to look forward to',[['title','What is it?'],['date','Date','date']]]};
 const AREAS=['Health and fitness','Career and business','Education','Financial growth','Beauty and self-care','Travel','Personal development','Other'];
 function openForm(type,id,preset={}){
  const ALL={...FORMS,...forms()};
@@ -457,7 +457,7 @@ function openForm(type,id,preset={}){
   else S[type].push({id:uid(),...v,...(type==='habit'||type==='routine'?{log:[]}:{}),...(type==='log'?{days:{}}:{})});
   save();d.close();render();if(type==='log'&&!item){ui.log=S.log.at(-1).id;render();scrollTo(0,0)}if(type==='media')showMedia(item?item.id:S.media.at(-1).id)};
  const cal=d.querySelector('[data-cal]');
- if(cal)cal.onclick=()=>downloads.save({filename:'almanac-event.ics',data:calendarFile(type,item)}).then(()=>toast('Open the file to add it to Calendar')).catch(err=>toast(err.code==='declined'?'Not saved':'Calendar files can’t be saved in this view'));
+ if(cal)cal.onclick=()=>downloads.save({filename:'avasselle-event.ics',data:calendarFile(type,item)}).then(()=>toast('Open the file to add it to Calendar')).catch(err=>toast(err.code==='declined'?'Not saved':'Calendar files can’t be saved in this view'));
  const arch=d.querySelector('[data-arch]');
  if(arch)arch.onclick=()=>{const was=item.archived;if(was)delete item.archived;else item.archived=ago(0);save();d.close();render();toast(was?'Restored':'Moved to your archive')};
  const rm=d.querySelector('[data-rmpic]');
@@ -483,7 +483,7 @@ document.addEventListener('click',e=>{
  else if(a.day){sel=a.day;render()}
  else if(a.openday){sel=a.openday;ptab='day';render();scrollTo(0,0)}
  else if(a.routine){const h=S.routine.find(x=>x.id===a.routine),t=ago(0);h.log=h.log.includes(t)?h.log.filter(x=>x!==t):[...h.log,t];save();render()}
- else if('export'in a){downloads.save({filename:'almanac-backup-'+ago(0)+'.json',data:JSON.stringify(S)}).then(()=>toast('Backup saved')).catch(err=>toast(err.code==='declined'?'Backup not saved':'Couldn’t save a file here. Copy the text instead.'))}
+ else if('export'in a){downloads.save({filename:'avasselle-backup-'+ago(0)+'.json',data:JSON.stringify(S)}).then(()=>toast('Backup saved')).catch(err=>toast(err.code==='declined'?'Backup not saved':'Couldn’t save a file here. Copy the text instead.'))}
  else if('copy'in a){const text=JSON.stringify(S),show=()=>{const o=$('#out');o.hidden=false;o.value=text;o.select();toast('Select and copy the text')};navigator.clipboard?navigator.clipboard.writeText(text).then(()=>toast('Backup copied. Paste it into Notes.')).catch(show):show()}
  else if('paste'in a)readBackup($('#intext').value)
  else if('restore'in a){S=pending;pending=null;keepPhotos();save();render();toast('Backup restored')}
@@ -568,7 +568,7 @@ function welcome(){
  const box=document.createElement('div');box.className='welcome';box.setAttribute('aria-hidden','true');
  /* spread evenly across the width, with everything else left to chance */
  const n=46,between=(a,b)=>a+Math.random()*(b-a);
- box.innerHTML='<b>Almanac</b>'+Array.from({length:n},(_,i)=>{const size=between(30,68),time=between(2.1,3.3),wait=between(-.5,1.5),sway=between(.6,1.2);
+ box.innerHTML='<b>Avasselle</b>'+Array.from({length:n},(_,i)=>{const size=between(30,68),time=between(2.1,3.3),wait=between(-.5,1.5),sway=between(.6,1.2);
   return `<i style="left:calc(${((i*17%n)+between(0,1))/n*100}% - ${size/2}px);width:${size}px;animation-duration:${time}s;animation-delay:${wait}s"><span style="animation-duration:${sway}s;animation-delay:-${between(0,sway)}s">${WINGS}</span></i>`}).join('');
  box.onclick=()=>box.remove();
  document.body.append(box);setTimeout(()=>box.remove(),4400);
